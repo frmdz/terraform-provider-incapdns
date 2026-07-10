@@ -1,0 +1,98 @@
+package provider
+
+import (
+	"context"
+	"net/url"
+	"terraform-provider-incapdns/internal/client"
+
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
+	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+// whoever wrote the code generator likes java and misses the way Java does interfaces
+var _ provider.Provider = (*incapdnsProvider)(nil)
+
+type incapdnsProvider struct {
+}
+
+func New() func() provider.Provider {
+	return func() provider.Provider {
+		return &incapdnsProvider{}
+	}
+}
+
+//	provider "incapdns" {
+//	  api_key = "xxxx"
+//	  api_id  = "xxxx"
+//	}
+func (p *incapdnsProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"api_id": schema.StringAttribute{
+				Required:  true,
+				Sensitive: true,
+			},
+			"api_key": schema.StringAttribute{
+				Required:  true,
+				Sensitive: true,
+			},
+		},
+	}
+}
+
+type incapdnsProviderModel struct {
+	APIID  types.String `tfsdk:"api_id"`
+	APIKey types.String `tfsdk:"api_key"`
+}
+
+func (p *incapdnsProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	var config incapdnsProviderModel
+	diags := req.Config.Get(ctx, &config)
+	resp.Diagnostics.Append(diags...)
+
+	//TODO: put some checks and error handling on the values
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// TODO: check errors
+	credentials := client.IncapdnsCredentials{
+		APIID:  config.APIID.String(),
+		APIKey: config.APIID.String(),
+	}
+
+	// TODO: should I allow the user to set a base path?
+	// perhaps I only need to add a way to set the base path for debugging
+	baseUrl, err := url.Parse("https://api.imperva.com/dns/")
+
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"error on the url parse thing",
+			err.Error(),
+		)
+		return
+	}
+
+	client := client.NewIncapdnsClient(credentials, *baseUrl)
+
+	// this saves the client I think
+	resp.DataSourceData = client
+	resp.ResourceData = client
+}
+
+func (p *incapdnsProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
+	resp.TypeName = "incapdns"
+}
+
+func (p *incapdnsProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
+	return []func() datasource.DataSource{
+		NewManagedDomainsDataSource,
+	}
+}
+
+func (p *incapdnsProvider) Resources(ctx context.Context) []func() resource.Resource {
+	return []func() resource.Resource{}
+}

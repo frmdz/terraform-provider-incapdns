@@ -1,0 +1,1081 @@
+{
+	"datasources": [
+		{
+			"name": "check_domain_records",
+			"schema": {
+				"attributes": [
+					{
+						"name": "domain_id",
+						"int64": {
+							"computed_optional_required": "required",
+							"description": "The domain’s Imperva ID. The domain ID is provided as part of the response when a domain is first added. You can also retrieve it using the GET HTTP method"
+						}
+					},
+					{
+						"name": "type",
+						"string": {
+							"computed_optional_required": "required",
+							"description": "Type of the record to validate",
+							"validators": [
+								{
+									"custom": {
+										"imports": [
+											{
+												"path": "github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+											}
+										],
+										"schema_definition": "stringvalidator.OneOf(\n\"TXT\",\n\"DNSSEC\",\n\"NS\",\n)"
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "has_found",
+						"bool": {
+							"computed_optional_required": "computed",
+							"description": "Indicates whether the record for validation was found in the DNS Protection service"
+						}
+					},
+					{
+						"name": "message",
+						"string": {
+							"computed_optional_required": "computed",
+							"description": "Informative message about the validation record"
+						}
+					},
+					{
+						"name": "record_validation_map",
+						"map": {
+							"computed_optional_required": "computed",
+							"element_type": {
+								"bool": {}
+							},
+							"description": "Record name to is found indication map"
+						}
+					}
+				]
+			}
+		},
+		{
+			"name": "managed_domains",
+			"schema": {
+				"attributes": [
+					{
+						"name": "data",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "account_id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Account ID"
+										}
+									},
+									{
+										"name": "configuration_status_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "configuration_status",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The Domain configuration status"
+													}
+												},
+												{
+													"name": "imperva_ns_records",
+													"list": {
+														"computed_optional_required": "computed",
+														"element_type": {
+															"string": {}
+														},
+														"description": "A list of NS records provided by Imperva"
+													}
+												},
+												{
+													"name": "last_status_date",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The last configuration status change date in milliseconds"
+													}
+												},
+												{
+													"name": "status_checked_at",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The Domain last status check date in milliseconds"
+													}
+												},
+												{
+													"name": "validation_record",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The TXT record for domain validation"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "creation_date",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain creation date in milliseconds"
+										}
+									},
+									{
+										"name": "ddos_threshold",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+										}
+									},
+									{
+										"name": "default_ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The length of time for the DNS resolver to cache a DNS response."
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain ID"
+										}
+									},
+									{
+										"name": "last_saved_at",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain last save date in milliseconds"
+										}
+									},
+									{
+										"name": "min_ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The length of time for the DNS resolver to cache a negative DNS response - where the information on the requested domain is unknown or does not exist."
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain name"
+										}
+									},
+									{
+										"name": "owner_email",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain owner email"
+										}
+									},
+									{
+										"name": "registrar_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "registrar",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "Domain registrar name"
+													}
+												},
+												{
+													"name": "registrar_url",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "Domain registrar URL"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain type"
+										}
+									}
+								]
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"name": "protected_domains",
+			"schema": {
+				"attributes": [
+					{
+						"name": "data",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "account_id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Account ID"
+										}
+									},
+									{
+										"name": "adaptive_threshold",
+										"single_nested": {
+											"computed_optional_required": "computed"
+										}
+									},
+									{
+										"name": "block_record_types",
+										"list_nested": {
+											"computed_optional_required": "computed",
+											"nested_object": {
+												"attributes": [
+													{
+														"name": "enabled",
+														"bool": {
+															"computed_optional_required": "computed",
+															"description": "Enable/disable the block record type."
+														}
+													},
+													{
+														"name": "type",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "A DNS record type designated as block, which will consistently be blocked."
+														}
+													}
+												]
+											},
+											"description": "A list of block record types which will consistently be blocked."
+										}
+									},
+									{
+										"name": "configuration_status_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "configuration_status",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The Domain configuration status"
+													}
+												},
+												{
+													"name": "imperva_ns_records",
+													"list": {
+														"computed_optional_required": "computed",
+														"element_type": {
+															"string": {}
+														},
+														"description": "A list of NS records provided by Imperva"
+													}
+												},
+												{
+													"name": "last_status_date",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The last configuration status change date in milliseconds"
+													}
+												},
+												{
+													"name": "status_checked_at",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The Domain last status check date in milliseconds"
+													}
+												},
+												{
+													"name": "validation_record",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The TXT record for domain validation"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "creation_date",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain creation date in milliseconds"
+										}
+									},
+									{
+										"name": "ddos_threshold",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain ID"
+										}
+									},
+									{
+										"name": "is_adaptive_threshold_enabled",
+										"bool": {
+											"computed_optional_required": "computed",
+											"description": "The domain configuration details"
+										}
+									},
+									{
+										"name": "last_saved_at",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain last save date in milliseconds"
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain name"
+										}
+									},
+									{
+										"name": "original_nsrecords",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "A list of the original NS records of the domain"
+										}
+									},
+									{
+										"name": "outgoing_request_rate_high",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The outgoing request rate high threshold"
+										}
+									},
+									{
+										"name": "outgoing_request_rate_low",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The outgoing request rate low threshold"
+										}
+									},
+									{
+										"name": "protected_safe_sub_domain_list",
+										"list_nested": {
+											"computed_optional_required": "computed",
+											"nested_object": {
+												"attributes": [
+													{
+														"name": "record_name",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "The prefix for the domain name. For example, if the full domain is example.com, the prefix would be 'www'."
+														}
+													},
+													{
+														"name": "record_types",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES allows all record types"
+														}
+													}
+												]
+											},
+											"description": "A list of protected safe domains"
+										}
+									},
+									{
+										"name": "safe_sub_domains",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]"
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain type"
+										}
+									}
+								]
+							}
+						}
+					}
+				]
+			}
+		}
+	],
+	"provider": {
+		"name": "incapdns"
+	},
+	"resources": [
+		{
+			"name": "managed_domain",
+			"schema": {
+				"attributes": [
+					{
+						"name": "ddos_threshold",
+						"int64": {
+							"computed_optional_required": "required",
+							"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+						}
+					},
+					{
+						"name": "default_ttl",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The length of time for the DNS resolver to cache a DNS response."
+						}
+					},
+					{
+						"name": "min_ttl",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The length of time for the DNS resolver to cache a negative DNS response - where the information on the requested domain is unknown or does not exist."
+						}
+					},
+					{
+						"name": "name",
+						"string": {
+							"computed_optional_required": "required",
+							"description": "The Domain name"
+						}
+					},
+					{
+						"name": "owner_email",
+						"string": {
+							"computed_optional_required": "computed_optional",
+							"description": "The Domain owner email"
+						}
+					},
+					{
+						"name": "data",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "account_id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Account ID"
+										}
+									},
+									{
+										"name": "configuration_status_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "configuration_status",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The Domain configuration status"
+													}
+												},
+												{
+													"name": "imperva_ns_records",
+													"list": {
+														"computed_optional_required": "computed",
+														"element_type": {
+															"string": {}
+														},
+														"description": "A list of NS records provided by Imperva"
+													}
+												},
+												{
+													"name": "last_status_date",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The last configuration status change date in milliseconds"
+													}
+												},
+												{
+													"name": "status_checked_at",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The Domain last status check date in milliseconds"
+													}
+												},
+												{
+													"name": "validation_record",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The TXT record for domain validation"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "creation_date",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain creation date in milliseconds"
+										}
+									},
+									{
+										"name": "ddos_threshold",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+										}
+									},
+									{
+										"name": "default_ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The length of time for the DNS resolver to cache a DNS response."
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain ID"
+										}
+									},
+									{
+										"name": "last_saved_at",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain last save date in milliseconds"
+										}
+									},
+									{
+										"name": "min_ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The length of time for the DNS resolver to cache a negative DNS response - where the information on the requested domain is unknown or does not exist."
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain name"
+										}
+									},
+									{
+										"name": "owner_email",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain owner email"
+										}
+									},
+									{
+										"name": "registrar_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "registrar",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "Domain registrar name"
+													}
+												},
+												{
+													"name": "registrar_url",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "Domain registrar URL"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain type"
+										}
+									}
+								]
+							}
+						}
+					},
+					{
+						"name": "domainid",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The domain’s Imperva ID. The domain ID is provided as part of the response when a domain is first added. You can also retrieve it using the GET HTTP method"
+						}
+					}
+				]
+			}
+		},
+		{
+			"name": "managed_domain_records",
+			"schema": {
+				"attributes": [
+					{
+						"name": "dns_records",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "class_type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record class"
+										}
+									},
+									{
+										"name": "comment",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record comment"
+										}
+									},
+									{
+										"name": "data",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "The Record data"
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Record id"
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record name"
+										}
+									},
+									{
+										"name": "ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Record TTL"
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record type"
+										}
+									}
+								]
+							},
+							"description": "A List of domain records"
+						}
+					},
+					{
+						"name": "unsupported_dns_records",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "class_type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record class"
+										}
+									},
+									{
+										"name": "comment",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record comment"
+										}
+									},
+									{
+										"name": "data",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "The Record data"
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Record id"
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record name"
+										}
+									},
+									{
+										"name": "ttl",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Record TTL"
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Record type"
+										}
+									}
+								]
+							},
+							"description": "A List of unsupported domain records"
+						}
+					},
+					{
+						"name": "domain_id",
+						"int64": {
+							"computed_optional_required": "computed_optional"
+						}
+					}
+				]
+			}
+		},
+		{
+			"name": "protected_domain",
+			"schema": {
+				"attributes": [
+					{
+						"name": "block_record_types",
+						"list_nested": {
+							"computed_optional_required": "computed_optional",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "enabled",
+										"bool": {
+											"computed_optional_required": "computed_optional",
+											"description": "Enable/disable the block record type."
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed_optional",
+											"description": "A DNS record type designated as block, which will consistently be blocked."
+										}
+									}
+								]
+							},
+							"description": "A list of block record types which will consistently be blocked."
+						}
+					},
+					{
+						"name": "ddos_threshold",
+						"int64": {
+							"computed_optional_required": "required",
+							"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+						}
+					},
+					{
+						"name": "name",
+						"string": {
+							"computed_optional_required": "required",
+							"description": "The Domain name"
+						}
+					},
+					{
+						"name": "original_nsrecords",
+						"list": {
+							"computed_optional_required": "computed_optional",
+							"element_type": {
+								"string": {}
+							},
+							"description": "A list of the original NS records of the domain"
+						}
+					},
+					{
+						"name": "outgoing_request_rate_high",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The outgoing request rate high threshold"
+						}
+					},
+					{
+						"name": "outgoing_request_rate_low",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The outgoing request rate low threshold"
+						}
+					},
+					{
+						"name": "protected_safe_sub_domain_list",
+						"list_nested": {
+							"computed_optional_required": "computed_optional",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "record_name",
+										"string": {
+											"computed_optional_required": "computed_optional",
+											"description": "The prefix for the domain name. For example, if the full domain is example.com, the prefix would be 'www'."
+										}
+									},
+									{
+										"name": "record_types",
+										"string": {
+											"computed_optional_required": "computed_optional",
+											"description": "The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES allows all record types"
+										}
+									}
+								]
+							},
+							"description": "A list of protected safe domains"
+						}
+					},
+					{
+						"name": "safe_sub_domains",
+						"list": {
+							"computed_optional_required": "computed_optional",
+							"element_type": {
+								"string": {}
+							},
+							"description": "A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]"
+						}
+					},
+					{
+						"name": "data",
+						"list_nested": {
+							"computed_optional_required": "computed",
+							"nested_object": {
+								"attributes": [
+									{
+										"name": "account_id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Account ID"
+										}
+									},
+									{
+										"name": "adaptive_threshold",
+										"single_nested": {
+											"computed_optional_required": "computed"
+										}
+									},
+									{
+										"name": "block_record_types",
+										"list_nested": {
+											"computed_optional_required": "computed",
+											"nested_object": {
+												"attributes": [
+													{
+														"name": "enabled",
+														"bool": {
+															"computed_optional_required": "computed",
+															"description": "Enable/disable the block record type."
+														}
+													},
+													{
+														"name": "type",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "A DNS record type designated as block, which will consistently be blocked."
+														}
+													}
+												]
+											},
+											"description": "A list of block record types which will consistently be blocked."
+										}
+									},
+									{
+										"name": "configuration_status_details",
+										"single_nested": {
+											"computed_optional_required": "computed",
+											"attributes": [
+												{
+													"name": "configuration_status",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The Domain configuration status"
+													}
+												},
+												{
+													"name": "imperva_ns_records",
+													"list": {
+														"computed_optional_required": "computed",
+														"element_type": {
+															"string": {}
+														},
+														"description": "A list of NS records provided by Imperva"
+													}
+												},
+												{
+													"name": "last_status_date",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The last configuration status change date in milliseconds"
+													}
+												},
+												{
+													"name": "status_checked_at",
+													"int64": {
+														"computed_optional_required": "computed",
+														"description": "The Domain last status check date in milliseconds"
+													}
+												},
+												{
+													"name": "validation_record",
+													"string": {
+														"computed_optional_required": "computed",
+														"description": "The TXT record for domain validation"
+													}
+												}
+											]
+										}
+									},
+									{
+										"name": "creation_date",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain creation date in milliseconds"
+										}
+									},
+									{
+										"name": "ddos_threshold",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered."
+										}
+									},
+									{
+										"name": "id",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain ID"
+										}
+									},
+									{
+										"name": "is_adaptive_threshold_enabled",
+										"bool": {
+											"computed_optional_required": "computed",
+											"description": "The domain configuration details"
+										}
+									},
+									{
+										"name": "last_saved_at",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The Domain last save date in milliseconds"
+										}
+									},
+									{
+										"name": "name",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain name"
+										}
+									},
+									{
+										"name": "original_nsrecords",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "A list of the original NS records of the domain"
+										}
+									},
+									{
+										"name": "outgoing_request_rate_high",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The outgoing request rate high threshold"
+										}
+									},
+									{
+										"name": "outgoing_request_rate_low",
+										"int64": {
+											"computed_optional_required": "computed",
+											"description": "The outgoing request rate low threshold"
+										}
+									},
+									{
+										"name": "protected_safe_sub_domain_list",
+										"list_nested": {
+											"computed_optional_required": "computed",
+											"nested_object": {
+												"attributes": [
+													{
+														"name": "record_name",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "The prefix for the domain name. For example, if the full domain is example.com, the prefix would be 'www'."
+														}
+													},
+													{
+														"name": "record_types",
+														"string": {
+															"computed_optional_required": "computed",
+															"description": "The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES allows all record types"
+														}
+													}
+												]
+											},
+											"description": "A list of protected safe domains"
+										}
+									},
+									{
+										"name": "safe_sub_domains",
+										"list": {
+											"computed_optional_required": "computed",
+											"element_type": {
+												"string": {}
+											},
+											"description": "A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]"
+										}
+									},
+									{
+										"name": "type",
+										"string": {
+											"computed_optional_required": "computed",
+											"description": "The Domain type"
+										}
+									}
+								]
+							}
+						}
+					},
+					{
+						"name": "domainid",
+						"int64": {
+							"computed_optional_required": "computed_optional",
+							"description": "The domain’s Imperva ID. The domain ID is provided as part of the response when a domain is first added. You can also retrieve it using the GET HTTP method"
+						}
+					}
+				]
+			}
+		}
+	],
+	"version": "0.1"
+}

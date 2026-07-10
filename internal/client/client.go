@@ -1,0 +1,138 @@
+package client
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/url"
+)
+
+type Config struct {
+	BasePath   string
+	Path       string
+	HTTPMethod string
+	ReqBody    any
+	Query      url.Values
+}
+
+type IncapdnsCredentials struct {
+	APIID  string
+	APIKey string
+}
+
+type IncapdnsClient struct {
+	httpClient  *http.Client
+	credentials *IncapdnsCredentials
+	baseURL     url.URL
+	headers     map[string]string
+
+	PrimaryDomainRecords *PrimaryDomainRecords
+	DomainsV3            *DomainsV3
+	PrimaryDomainV3      *PrimaryDomainV3
+}
+
+// the idea of having somethign like
+//
+// credentials := client.IncapdnsCredentials{
+// 		APIID:  apiId,
+// 		APIKey: apiKey,
+// 	}
+//
+// 	baseUrl, err := url.Parse("https://api.imperva.com/dns/")
+//
+// 	client := client.NewIncapdnsClient(credentials, *baseUrl)
+//  client.SERVICE.APICALL(param...)
+//
+//  in particular I need to be able to map each API call from the docs to
+//  a SERVICE, as while debugging the official incapsula provider it was hard
+//  for me to find which API was being called
+//
+
+func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *IncapdnsClient {
+
+	client := &IncapdnsClient{
+		httpClient:  &http.Client{},
+		credentials: &credentials,
+		baseURL:     baseURL,
+		headers: map[string]string{
+			"accept":       "application/json",
+			"content-type": "application/json",
+			"x-API-Key":    credentials.APIKey,
+			"x-API-Id":     credentials.APIID,
+		},
+	}
+
+	client.DomainsV3 = &DomainsV3{
+		Service: Service{
+			Client:   client,
+			BasePath: "v3/domains",
+		},
+	}
+
+	client.PrimaryDomainRecords = &PrimaryDomainRecords{
+		Service: Service{
+			Client:   client,
+			BasePath: "domain",
+		},
+	}
+
+	client.PrimaryDomainV3 = &PrimaryDomainV3{
+		Service: Service{
+			Client:   client,
+			BasePath: "v3/domains/primary",
+		},
+	}
+
+	return client
+}
+
+func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
+
+	//turn the request body from bytes to json
+	reqBody, err := json.Marshal(config.ReqBody)
+	if err != nil {
+		return []byte{}, err
+	}
+
+	//prepare the url and query string
+	url := client.baseURL.JoinPath(config.BasePath, config.Path)
+
+	if len(config.Query) > 0 {
+		url.RawQuery = config.Query.Encode()
+	}
+
+	//creates the request object
+	req, err := http.NewRequest(config.HTTPMethod, url.String(), bytes.NewReader(reqBody))
+	if err != nil {
+		return []byte{}, err
+	}
+
+	//adds headers to the request
+	for key, value := range maps.All(client.headers) {
+		req.Header.Add(key, value)
+	}
+
+	//does the request built previously
+	response, err := client.httpClient.Do(req)
+	if err != nil {
+		return []byte{}, err
+	}
+	defer response.Body.Close()
+
+	//reads body
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		return []byte{}, err
+	}
+
+	//checks status
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusCreated {
+		apiError := fmt.Errorf("Status %d: %s", response.StatusCode, string(body))
+		return []byte{}, apiError
+	}
+
+	return body, nil
+}

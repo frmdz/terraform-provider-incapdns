@@ -1,0 +1,4928 @@
+openapi: 3.0.1
+info:
+  title: Imperva DNS
+  description:
+    "Manage your configuration for the Imperva DNS Protection service.\
+    \ For full feature documentation, see <a href='https://docs.imperva.com/bundle/cloud-application-security/page/dns-overview.htm'>DNS\
+    \ Protection.</a>"
+  license:
+    name:
+      The terms in the absence of an applicable signed agreement between you and
+      Imperva
+    url: https://www.imperva.com/legal/license-agreement/
+  version: 1.0.0
+servers:
+  - url: https://api.imperva.com/dns
+security:
+  - api_id: []
+    api_key: []
+tags:
+  - name: Account Configuration V3
+  - name: Attacks
+  - name: Attacks V3
+  - name: DNS SIEM Log Configuration V3
+  - name: Domains
+  - name: Domains V3
+  - name: Primary (managed) Domain DNS Records
+  - name: Primary (managed) Domain DNSSEC
+  - name: Primary (managed) Domain V3
+  - name: Protected Domain V3
+  - name: Purge Cache
+  - name: Purge Cache V3
+  - name: Secondary Domain
+  - name: Secondary Domain Primary IPs
+  - name: Secondary Domain TSIG Keys
+  - name: Secondary Domain V3
+  - name: Statistics
+  - name: Statistics V3
+paths:
+  /attack:
+    get:
+      tags:
+        - Attacks
+      summary: Retrieve the list of domain attacks
+      description: Retrieves the list of domain attacks
+      operationId: getDomainAttacks
+      parameters:
+        - name: domainIds
+          in: query
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Start date time of the attacks (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1608581355
+        - name: limit
+          in: query
+          description: Attacks rows number on each page
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 12
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+        - name: to
+          in: query
+          description: End date time of the attacks (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1608754155
+        - name: types
+          in: query
+          description: Attack types
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+          example: DDOS
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetDomainAttacksResponse"
+        "400":
+          description: "Failed to get domain attacks.Domain {domainId} not found!"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+  /attack/{attackId}:
+    get:
+      tags:
+        - Attacks
+      summary: Retrieve domain attack
+      description: Retrieves details of a specific domain attack
+      operationId: getAttack
+      parameters:
+        - name: attackId
+          in: path
+          description: The attack ID
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleDomainAttacksResponse"
+        "400":
+          description: "Failed to find attack with ID {attackId}"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+  /domain:
+    get:
+      tags:
+        - Domains
+      summary: Retrieve details of all domains
+      description: Retrieve details of all protected domains for a given account
+      operationId: getAllDomains
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetDomainsResponse"
+        "400":
+          description: "Get all domains failed; {accountId}, errorMessage: {}"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+    post:
+      tags:
+        - Domains
+      summary: Add new domain (manual configuration)
+      description: Add a new domain to Imperva DNS Protection
+      operationId: addDomain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomainAddRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description: "Domain {name} already exists"
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      deprecated: true
+      x-codegen-request-body-name: body
+  /domain/file:
+    post:
+      tags:
+        - Domains
+      summary: Add new managed domain from DNS zone file (BIND format)
+      description:
+        Add a new domain to Imperva DNS Protection. Import data from a
+        DNS zone file in BIND format.
+      operationId: addDomainWithFile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - domainDetails
+                - zoneFile
+              type: object
+              properties:
+                domainDetails:
+                  type: string
+                  description: The domain details
+                  example: |-
+                    {
+                       "ddosThreshold" : "40",
+                        "blockDomain" : "true",
+                        "name" : "www.example.com"
+                    }
+                zoneFile:
+                  type: string
+                  description: DNS Zone File (BIND)
+                  format: binary
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description:
+            Failed to parse DNS zone file! File is missing or empty. Please
+            make sure file is specified under 'zoneFile' form parameters
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      deprecated: true
+  /domain/{domainId}:
+    get:
+      tags:
+        - Domains
+      summary: Retrieve domain details
+      description: Retrieves details of a specific domain
+      operationId: getDomain
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleDomainResponse"
+        "400":
+          description: "Domain {domainId} not found!"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+    put:
+      tags:
+        - Domains
+      summary: Edit domain - partial update
+      description: Overwrite specified domain properties (partial update)
+      operationId: editDomainPartialUpdate
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomainEditRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description: "Error -> Domain {domainId} not found!"
+          content: {}
+        "500":
+          description:
+            Error -> An internal error occurred. Please contact support
+            specifying your account ID and Domain ID.
+          content: {}
+      deprecated: true
+      x-codegen-request-body-name: body
+    post:
+      tags:
+        - Domains
+      summary: Edit domain - full update (manual configuration)
+      description: Overwrite details of an existing domain (full update)
+      operationId: editDomainFullUpdate
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomainEditRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description: "Domain {domainId} not found!"
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      deprecated: true
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Domains
+      summary: Remove domain
+      description: Remove a domain from the DNS Protection service
+      operationId: removeDomain
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "OK -> Domain {domainId} has deleted successfully"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleTextSuccessResponse"
+        "400":
+          description: "Domain {domainId} not found!"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+  /domain/{domainId}/dnssec:
+    get:
+      tags:
+        - Primary (managed) Domain DNSSEC
+      summary: Get DNSSEC details
+      description: Get DNSSEC details for a given domain ID
+      operationId: getDnssecDetails
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnssecResponseApi"
+    post:
+      tags:
+        - Primary (managed) Domain DNSSEC
+      summary: Enable DNSSEC
+      description: Enable DNSSEC for a given domain ID
+      operationId: enabledDnssec
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnssecResponseApi"
+        "400":
+          description: Domain is not allowed
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+    delete:
+      tags:
+        - Primary (managed) Domain DNSSEC
+      summary: Disable DNSSEC
+      description: Disable DNSSEC for given domain ID
+      operationId: disableDnssec
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnssecResponseApi"
+        "400":
+          description: Domain is not allowed
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /domain/{domainId}/dnssec/abort-cancellation:
+    put:
+      tags:
+        - Primary (managed) Domain DNSSEC
+      summary: Stop DNSSEC cancellation process
+      description: Stop the DNSSEC cancellation process for a given domain ID
+      operationId: abortCancellation
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Abort cancellation performed successfully.
+          content: {}
+        "400":
+          description:
+            "Abort cancellation was not performed, domain dnssec is not\
+            \ marked for cancellation."
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /domain/{domainId}/dnssec/check:
+    post:
+      tags:
+        - Primary (managed) Domain DNSSEC
+      summary: Check DNSSEC status
+      description: Check if the DS record is updated at the registrar.
+      operationId: checkStatus
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnssecResponseApi"
+        "400":
+          description: Domain is not allowed
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /domain/{domainId}/file:
+    post:
+      tags:
+        - Domains
+      summary: Edit managed domain - full update from DNS zone file (BIND format)
+      description: Overwrite details of an existing domain (full update)
+      operationId: editDomainFullUpdateWithFile
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - domainDetails
+              type: object
+              properties:
+                domainDetails:
+                  type: string
+                  description: the domain details
+                  example: |-
+                    {
+                       "ddosThreshold" : "40",
+                        "blockDomain" : "true"
+                    }
+                zoneFile:
+                  type: string
+                  description: DNS Zone File
+                  format: binary
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description: "Domain {domainId} not found!"
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      deprecated: true
+  /domain/{domainId}/purge:
+    post:
+      tags:
+        - Purge Cache
+      summary: Purge specific cached resources
+      description: Purge a subset of the cached resources for a given domain ID
+      operationId: purgeSpecificDomainResource
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        description: purge domain specific resource
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurgeCacheRequest"
+        required: false
+      responses:
+        "200":
+          description: "OK -> Resource was purged successfully from domain  {domainId}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleTextSuccessResponse"
+        "400":
+          description: Could not purge domain resource. Domain is not fully configured.
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+      x-codegen-request-body-name: body
+  /domain/{domainId}/purge/all:
+    post:
+      tags:
+        - Purge Cache
+      summary: Purge all cached resources
+      description: Purge all cached resources for a given domain ID
+      operationId: purgeAllDomainResources
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "OK -> All resources of domain {domainId} were purged successfully!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleTextSuccessResponse"
+        "400":
+          description: Could not purge domain resource. Domain is not fully configured.
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+  /domain/{domainId}/records:
+    get:
+      tags:
+        - Primary (managed) Domain DNS Records
+      summary: Get domain records
+      description: Get records for a given domain ID
+      operationId: getRecords
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedDomainRecordResponse"
+        "400":
+          description: "Domain: {id} does not exists under account: {id} ."
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+    put:
+      tags:
+        - Primary (managed) Domain DNS Records
+      summary: Edit domain records
+      description: Edit records for a given domain ID
+      operationId: editRecords
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/ManagedDomainRecordRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedDomainRecordResponse"
+        "400":
+          description:
+            "Duplicated record: {name}, Record must be unique within the\
+            \ domain."
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    post:
+      tags:
+        - Primary (managed) Domain DNS Records
+      summary: Add domain records
+      description: Add records for a given domain ID
+      operationId: addRecords
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/ManagedDomainRecordRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedDomainRecordResponse"
+        "400":
+          description:
+            "Duplicated record: {name}, Record must be unique within the\
+            \ domain."
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Primary (managed) Domain DNS Records
+      summary: Delete domain records
+      description: Delete records for a given domain ID
+      operationId: deleteRecords
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+        - name: record-ids
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedDomainRecordResponse"
+        "400":
+          description: "Record: {id} does not exists under domain: {id} ."
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+  /domain/{domainId}/tsig:
+    get:
+      tags:
+        - Secondary Domain TSIG Keys
+      summary: Get all TSIG keys
+      description: Get all TSIG keys for a given domain ID
+      operationId: getAllTsigKeys
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TsigResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+    put:
+      tags:
+        - Secondary Domain TSIG Keys
+      summary: Edit TSIG keys
+      description: Edit TSIG keys for a given domain ID
+      operationId: editTsigKey
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/TsigKeyDtoResponse"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TsigResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    post:
+      tags:
+        - Secondary Domain TSIG Keys
+      summary: Add TSIG keys
+      description: Add TSIG keys for a given domain ID
+      operationId: addTsigKey
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/TsigKeyDto"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TsigResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Secondary Domain TSIG Keys
+      summary: Remove TSIG keys
+      description: Remove TSIG keys for a given domain ID
+      operationId: removeTsigKeys
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+        - name: key-ids
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TsigResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+  /domain/{domainId}/validate:
+    post:
+      tags:
+        - Domains
+      summary: Check domain records
+      description: Check the domain record configuration for a given domain ID
+      operationId: validateDomainRecords
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+        - name: type
+          in: query
+          description: Type of the record to validate
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: string
+            enum:
+              - TXT
+              - DNSSEC
+              - NS
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordValidationResponse"
+        "400":
+          description:
+            "Domain: {domainId} in account: {accountId} does not contain\
+            \ relevant records"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /secondary-domain/allowed-ips:
+    get:
+      tags:
+        - Secondary Domain
+      summary: Retrieve Imperva IP addresses
+      description:
+        "To enable Imperva to act as secondary DNS provider and complete\
+        \ the zone transfer process, configure your primary DNS provider to allow\
+        \ access to these Imperva IP addresses."
+      operationId: getSecondaryServerIp
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleTextSuccessResponse"
+        "400":
+          description: Failed to get Secondary server ip
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /secondary-domain/{domainId}/primary-ips:
+    get:
+      tags:
+        - Secondary Domain Primary IPs
+      summary: Get all primary IPs
+      description:
+        Retrieves the IP addresses of your primary DNS provider for a given
+        domain ID.
+      operationId: getAllPrimaryIps
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryIpsResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+    put:
+      tags:
+        - Secondary Domain Primary IPs
+      summary: Edit primary IPs
+      description: |-
+        Edit an IP address of your primary DNS provider for a secondary domain.
+        You can retrieve the ID of the IP address you want to edit using the GET method.
+      operationId: editPrimaryIps
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/PrimaryIpAddressResponse"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryIpsResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    post:
+      tags:
+        - Secondary Domain Primary IPs
+      summary: Add primary IPs
+      description: |-
+        Add IP addresses of your primary DNS provider to a secondary domain. This enables Imperva to pull your DNS records via zone transfer.
+         You can enter multiple IP addresses or IP ranges in a comma-separated list. A maximum of 256 IP addresses are allowed.
+      operationId: addPrimaryIps
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/PrimaryIpAddressDto"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryIpsResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Secondary Domain Primary IPs
+      summary: Remove primary IPs
+      description: Removes specified primary IPs for a given domain ID
+      operationId: removePrimaryIps
+      parameters:
+        - name: caid
+          in: query
+          description: Your Imperva account id
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+        - name: ip-ids
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryIpsResponse"
+        "400":
+          description: No domain with given id
+          content: {}
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content: {}
+  /secondary-domain/{domainId}/sync:
+    post:
+      tags:
+        - Secondary Domain
+      summary: Retrieve the DNS records from the primary provider
+      description:
+        Retrieves and update the secondary domain’s DNS record details
+        from your primary DNS provider.
+      operationId: sync
+      parameters:
+        - name: domainId
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleDomainResponse"
+        "400":
+          description: "Failed to sync domain {domainId} from primary"
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+  /stats:
+    get:
+      tags:
+        - Statistics
+      summary: Retrieve a list of domain statistics
+      description: Retrieves a list of domain statistics
+      operationId: getStats
+      parameters:
+        - name: domainIds
+          in: query
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+        - name: domainType
+          in: query
+          description: domain type to be used to query all domains
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+            enum:
+              - PROTECTED
+              - PRIMARY
+          example: PROTECTED
+        - name: from
+          in: query
+          description: Start date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483815000
+        - name: selectAllDomains
+          in: query
+          description:
+            "Select all domains(for specific domain type - PROTECTED or PRIMARY)\
+            \ in the account, if set to true domainType should also be sent"
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: boolean
+          example: true
+        - name: to
+          in: query
+          description: End date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483918000
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetDomainStatisticsResponse"
+        "400":
+          description:
+            Failed to get domain statistics. There are no domains under
+            account
+          content: {}
+        "500":
+          description: Internal server error
+          content: {}
+      deprecated: true
+  /v3/account-configuration/siem-logs:
+    get:
+      tags:
+        - DNS SIEM Log Configuration V3
+      summary: Retrieve SIEM info
+      description: Retrieve SIEM info for the given account
+      operationId: getSiemInfo
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSiemInfoSuccessResponse"
+        "400":
+          description: Failed to get siem info for account not found!
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    patch:
+      tags:
+        - DNS SIEM Log Configuration V3
+      summary: Update SIEM info
+      description: Update SIEM info for the given account
+      operationId: updateSiemInfo
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/SiemConfigurationRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSiemInfoSuccessResponse"
+        "400":
+          description: Failed to update siem info for account not found!
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains:
+    get:
+      tags:
+        - Domains V3
+      summary: Retrieve details of all domains
+      description: Retrieve details of all domains for the given account
+      operationId: getAllAccountDomains
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDomainsSuccessResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/attacks:
+    get:
+      tags:
+        - Attacks V3
+      summary: Retrieve the list of domain attacks
+      description: Retrieves the list of domain attacks
+      operationId: getDomainAttacksByParams
+      parameters:
+        - name: domainIds
+          in: query
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Start date time of the attacks (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1608581355
+        - name: limit
+          in: query
+          description: Number of attack rows per page
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 12
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+        - name: to
+          in: query
+          description: End date time of the attacks (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1608754155
+        - name: types
+          in: query
+          description: Attack types
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+          example: DDOS
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainAttackResponse"
+        "400":
+          description: "Failed to get domain attacks.Domain {domainId} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/attacks/{attack-id}:
+    get:
+      tags:
+        - Attacks V3
+      summary: Retrieve specific domain attack
+      description: Retrieves details of a specific domain attack
+      operationId: getAttackById
+      parameters:
+        - name: attack-id
+          in: path
+          description: The attack ID
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainAttackResponse"
+        "400":
+          description: "Failed to find attack with ID {attackId}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/primary:
+    get:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Retrieve all primary domain details
+      description: Retrieve details of all primary domains for a given account
+      operationId: getAllPrimaryDomains
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    post:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Add new primary domain
+      description: Add a new primary domain to Imperva DNS Protection
+      operationId: addPrimaryDomain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrimaryDomainRequest"
+        required: false
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "400":
+          description: "Domain {name} already exists"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/primary/file:
+    post:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Add new managed domain from DNS zone file (BIND format)
+      description:
+        Add a new domain to Imperva DNS Protection. Import data from a
+        DNS zone file in BIND format.
+      operationId: addPrimaryDomainWithFile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - domainDetails
+                - zoneFile
+              type: object
+              properties:
+                domainDetails:
+                  type: string
+                  description: The domain details
+                  example: |-
+                    {
+                       "ddosThreshold" : "40",
+                        "name" : "www.example.com"
+                    }
+                zoneFile:
+                  type: string
+                  description: DNS Zone File (BIND)
+                  format: binary
+        required: true
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description:
+            Failed to parse DNS zone file! File is missing or empty. Please
+            make sure file is specified under 'zoneFile' form parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/primary/file/export-all-zones:
+    get:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Export list of primary DNS zones
+      description:
+        "Exports a zip file containing a zone file for each DNS zone, and\
+        \ subfolders for each subaccount containing their respective zone files."
+      operationId: exportAllZoneFileInZipFormat
+      parameters:
+        - name: includeSubAccounts
+          in: query
+          description: Include Sub Accounts Zones or not
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: boolean
+            enum:
+              - true
+              - false
+      responses:
+        "200":
+          description: OK
+          content: {}
+        "400":
+          description: Zero managed domains found
+          content:
+            application/zip:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID.
+          content:
+            application/zip:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/primary/{domain-id}:
+    get:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Retrieve primary domain details
+      description: Retrieves details of a specific primary domain
+      operationId: getPrimaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    put:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Fully update primary domain
+      description:
+        "Fully update primary domain, Overwrite details of an existing\
+        \ domain "
+      operationId: fullEditPrimaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrimaryDomainRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Delete primary domain
+      description: "Delete primary domain by given {domain-id} "
+      operationId: deletePrimaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    patch:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Partially update primary domain
+      description:
+        "Overwrites specific details of an existing domain. Fields that
+        are not specified will remain the same. "
+      operationId: partialEditPrimaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrimaryDomainRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimaryDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/primary/{domain-id}/file:
+    put:
+      tags:
+        - Primary (managed) Domain V3
+      summary: Edit managed domain - full update from DNS zone file (BIND format)
+      description: Overwrite details of an existing domain (full update)
+      operationId: editPrimaryDomainFullUpdateWithFile
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - domainDetails
+              type: object
+              properties:
+                domainDetails:
+                  type: string
+                  description: the domain details
+                  example: |-
+                    {
+                       "ddosThreshold" : "40",
+                    }
+                zoneFile:
+                  type: string
+                  description: DNS Zone File
+                  format: binary
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainResponse"
+        "400":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/protected:
+    get:
+      tags:
+        - Protected Domain V3
+      summary: Retrieve all protected domain details
+      description: Retrieve details of all protected domains for a given account
+      operationId: getAllProtectedDomains
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    post:
+      tags:
+        - Protected Domain V3
+      summary: Add new protected domain
+      description: Add a new protected domain to Imperva DNS Protection
+      operationId: addProtectedDomain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProtectedDomainRequest"
+        required: false
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "400":
+          description: "Domain {name} already exists"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/protected/{domain-id}:
+    get:
+      tags:
+        - Protected Domain V3
+      summary: Retrieve protected domain details
+      description: Retrieves details of a specific protected domain
+      operationId: getProtectedDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    put:
+      tags:
+        - Protected Domain V3
+      summary: Fully update protected domain
+      description:
+        "Fully update protected domain, Overwrite details of an existing\
+        \ domain "
+      operationId: fullEditProtectedDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProtectedDomainRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Protected Domain V3
+      summary: Delete protected domain
+      description: "Delete protected domain by given {domain-id} "
+      operationId: deleteProtectedDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    patch:
+      tags:
+        - Protected Domain V3
+      summary: Partially update protected domain
+      description:
+        Overwrites specific details of an existing domain. Fields that
+        are not specified will remain the same.
+      operationId: partialEditProtectedDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProtectedDomainRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/protected/{domain-id}/purge-cache:
+    post:
+      tags:
+        - Purge Cache V3
+      summary: Purge cached resources
+      description: Purge cached resources for a given domain ID
+      operationId: purgeProtectedDomainCache
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        description: purge domain specific resource
+        content:
+          "*/*":
+            schema:
+              $ref: "#/components/schemas/PurgeCacheRequestV3"
+        required: false
+      responses:
+        "200":
+          description: "OK -> resources of domain {domain-id} were purged successfully!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleTextSuccessResponseV3"
+        "400":
+          description: Could not purge domain resource. Domain is not fully configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/protected/{domain-id}/safe-records:
+    get:
+      tags:
+        - Protected Domain V3
+      summary: Retrieve protected domain safe record details
+      description: Retrieves safe records details of a specific protected domain
+      operationId: getProtectedDomainSafeRecords
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSafeRecordsSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    put:
+      tags:
+        - Protected Domain V3
+      summary: Overwrites the protected domain safe record list (full update)
+      description:
+        "This API will overwrite the currently configured list of safe\
+        \ records for a protected domain. **Important:** By default, this operation\
+        \ will add safe records with the 'ALL_TYPES' option for their type, which\
+        \ is not recommended. It is advisable to use the alternative APIs [PUT /{domain-id}/safe-records/type\
+        \ OR /{domain-id}/safe-records/file] that allows specifying safe record names\
+        \ with their respective types for better control and security."
+      operationId: updateProtectedDomainSafeRecords
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              $ref: "#/components/schemas/ProtectedDomainSafeRecordsRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSafeRecordsSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/protected/{domain-id}/safe-records/file:
+    put:
+      tags:
+        - Protected Domain V3
+      summary: Overwrites the protected domain safe record list (full update)
+      description:
+        Upload your zone file to overwrite the currently configured list
+        of safe records for a protected domain
+      operationId: updateProtectedDomainSafeRecordsByZoneFile
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+        - name: fileType
+          in: query
+          description:
+            "The type of the provided file. It can be either CSV or BIND.\
+            \ If not specified, the default is BIND."
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                zoneFile:
+                  type: string
+                  description: DNS Zone File
+                  format: binary
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSafeRecordsTypeSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/protected/{domain-id}/safe-records/type:
+    get:
+      tags:
+        - Protected Domain V3
+      summary: Retrieve protected domain safe record details
+      description: Retrieves safe records details of a specific protected domain
+      operationId: getProtectedDomainSafeRecordsType
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSafeRecordsTypeSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    put:
+      tags:
+        - Protected Domain V3
+      summary: Overwrites the protected domain safe record list (full update)
+      description:
+        Send your safe record list along with record type to overwrite
+        the currently configured list of safe records for a protected domain
+      operationId: updateProtectedDomainSafeRecordsType
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          "*/*":
+            schema:
+              $ref: "#/components/schemas/ProtectedDomainSafeRecordsTypeRequest"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProtectedDomainSafeRecordsTypeSuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/secondary:
+    get:
+      tags:
+        - Secondary Domain V3
+      summary: Retrieve all secondary domain details
+      description: Retrieve details of all secondary domains for a given account
+      operationId: getAllSecondaryDomains
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    post:
+      tags:
+        - Secondary Domain V3
+      summary: Add new secondary domain
+      description: Add a new secondary domain to Imperva DNS Protection
+      operationId: addSecondaryDomain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondaryDomainRequestV3"
+        required: false
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "400":
+          description: "Domain {name} already exists"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/secondary/{domain-id}:
+    get:
+      tags:
+        - Secondary Domain V3
+      summary: Retrieve secondary domain details
+      description: Retrieves details of a specific secondary domain
+      operationId: getSecondaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "404":
+          description: "Domain {domain-id} not found!"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    put:
+      tags:
+        - Secondary Domain V3
+      summary: Fully update secondary domain
+      description:
+        "Fully update secondary domain, Overwrite details of an existing\
+        \ domain "
+      operationId: fullEditSecondaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondaryDomainRequestV3"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+    delete:
+      tags:
+        - Secondary Domain V3
+      summary: Delete secondary domain
+      description: "Delete secondary domain by given {domain-id} "
+      operationId: deleteSecondaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+    patch:
+      tags:
+        - Secondary Domain V3
+      summary: Partially update secondary domain
+      description:
+        Overwrites specific details of an existing domain. Fields that
+        are not specified will remain the same.
+      operationId: partialEditSecondaryDomain
+      parameters:
+        - name: domain-id
+          in: path
+          required: true
+          style: simple
+          explode: false
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondaryDomainRequestV3"
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondarySuccessResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Domain id not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description:
+            An internal error occurred. Please contact support specifying
+            your account ID and Domain ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: body
+  /v3/domains/statistics:
+    get:
+      tags:
+        - Statistics V3
+      summary: Retrieve a list of domain statistics
+      description: Retrieves a list of domain statistics
+      operationId: getDomainStatistics
+      parameters:
+        - name: domainIds
+          in: query
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+        - name: domainType
+          in: query
+          description: domain type to be used to query all domains
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+            enum:
+              - PROTECTED
+              - PRIMARY
+          example: PROTECTED
+        - name: from
+          in: query
+          description: Start date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483815000
+        - name: selectAllDomains
+          in: query
+          description:
+            "Select all domains(for specific domain type - PROTECTED or PRIMARY)\
+            \ in the account, if set to true domainType should also be sent"
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: boolean
+          example: true
+        - name: to
+          in: query
+          description: End date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483918000
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainStatisticsSuccessResponse"
+        "400":
+          description:
+            Failed to get domain statistics. There are no domains under
+            account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/statistics/account-domains:
+    get:
+      tags:
+        - Statistics V3
+      summary: Retrieve a list of domain statistics under the account
+      description: Retrieves a list of domain statistics
+      operationId: getAccountDomainStatistics
+      parameters:
+        - name: from
+          in: query
+          description: Start date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483815000
+        - name: to
+          in: query
+          description: End date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483918000
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDomainStatisticsSuccessResponse"
+        "400":
+          description:
+            Failed to get domain statistics. There are no domains under
+            account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /v3/domains/statistics/origin-server:
+    get:
+      tags:
+        - Statistics V3
+      summary: Retrieve a list of origin server statistics
+      description: Retrieves a list of origin server statistics
+      operationId: getOriginServerStatistics
+      parameters:
+        - name: domainId
+          in: query
+          description:
+            The domain’s Imperva ID. The domain ID is provided as part of
+            the response when a domain is first added. You can also retrieve it using
+            the GET HTTP method
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Start date time of the statistics (epoch time) in milliseconds
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: integer
+            format: int64
+          example: 1611483815000
+      requestBody:
+        description: End date time of the statistics (epoch time) in milliseconds
+        content:
+          "*/*":
+            schema:
+              type: integer
+              format: int64
+        required: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OriginStatisticsSuccessResponseV3"
+        "400":
+          description:
+            Failed to get origin server statistics. There are no domains
+            under account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      x-codegen-request-body-name: to
+components:
+  schemas:
+    APIError:
+      required:
+        - code
+        - detail
+        - id
+        - source
+        - status
+        - title
+      type: object
+      properties:
+        status:
+          type: integer
+          format: int32
+        id:
+          type: string
+        code:
+          type: string
+        source:
+          type: object
+          additionalProperties:
+            type: object
+            properties: {}
+        title:
+          type: string
+        detail:
+          type: string
+    AccountDomainStatisticsSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountDomainsStatisticsResponse"
+    AccountDomainsStatisticsResponse:
+      type: object
+      properties:
+        from:
+          type: integer
+          description: The Statistics time frame Start Date in milliseconds
+          format: int64
+          example: 1608566594000
+        to:
+          type: integer
+          description: The Statistics time frame End Date in milliseconds
+          format: int64
+          example: 1608566594000
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 100
+        domainStatisticsList:
+          type: array
+          description: The domain statistics list
+          items:
+            $ref: "#/components/schemas/DomainStatisticsDto"
+    AccountDomainsSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainResponseV3"
+    AccountSiemInfoSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SiemConfigResponseDto"
+    AdaptiveThresholdRequestDto:
+      type: object
+    ApiErrorResponse:
+      required:
+        - errors
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/APIError"
+    AppliedOnAsset:
+      required:
+        - assetIds
+      type: object
+      properties:
+        assetIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    AssetDto:
+      required:
+        - id
+        - lastSyncDate
+        - name
+        - statusMessage
+        - syncStatus
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        syncStatus:
+          type: string
+          enum:
+            - SUCCESS
+            - ERROR_PRIMARY_IP
+            - INVALID_DNS_RESPONSE
+            - ERROR_CONNECTION
+            - ERROR_AUTHENTICATION
+            - ERROR_TSIG
+            - ERROR_TOO_MANY_RECORDS
+            - ERROR_DNSSEC_EXISTS
+            - ERROR_GENERAL
+            - ALREADY_SYNCED
+            - INVALID_RECORDS
+            - MISSING_SOA_RECORD
+            - SYNC_DENIED
+        statusMessage:
+          type: string
+        lastSyncDate:
+          type: string
+          format: date-time
+    AutomaticSafeRecordLearningDto:
+      required:
+        - accountId
+        - appliedOnEntity
+        - assetDtoList
+        - configurationId
+        - configurationName
+        - configurationType
+        - configurationValue
+        - description
+        - isActive
+        - isDeleted
+        - isEnabled
+        - subConfigurations
+        - syncDetailsDto
+      type: object
+      properties:
+        accountId:
+          type: integer
+          format: int64
+        configurationId:
+          type: integer
+          format: int64
+        configurationName:
+          type: string
+        isEnabled:
+          type: boolean
+        description:
+          type: string
+        configurationType:
+          type: string
+          enum:
+            - SIEM_DNS_PROTECTION_EVENTS
+            - SIEM_DNS_TRAFFIC_LOGS
+            - SIEM_DNS_SECURITY_LOGS
+            - AUTOMATIC_SAFE_RECORDS
+            - AUTOMATIC_SAFE_RECORDS_TSIG_KEYS
+        configurationValue:
+          type: string
+        isActive:
+          type: boolean
+        isDeleted:
+          type: boolean
+        syncDetailsDto:
+          $ref: "#/components/schemas/SyncDetailsDto"
+    AutomaticSafeRecordRequestDto:
+      required:
+        - configName
+        - description
+        - isEnabled
+        - syncDetailsDto
+      type: object
+      properties:
+        configName:
+          type: string
+        description:
+          type: string
+        isEnabled:
+          type: boolean
+        syncDetailsDto:
+          $ref: "#/components/schemas/SyncDetailsDto"
+    AutomaticSafeRecordSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AutomaticSafeRecordLearningDto"
+    BlockRecordType:
+      type: object
+      properties:
+        type:
+          type: string
+          description:
+            "A DNS record type designated as block, which will consistently\
+            \ be blocked."
+          example: AAAA
+        enabled:
+          type: boolean
+          description: Enable/disable the block record type.
+          example: true
+    DnssecKeysResponseDto:
+      type: object
+      properties:
+        digest:
+          type: string
+          description: The digest
+          example: "1"
+        digestType:
+          type: string
+          description: The digest type
+          example: www.example.com
+        algorithm:
+          type: string
+          description: The algorithm number
+          example: "1"
+        publicKey:
+          type: string
+          description: The public key
+          example: A
+        keyTag:
+          type: string
+          description: The key tag
+          example: IN
+        flags:
+          type: string
+          description: The key flag
+          example: "267"
+        createdAt:
+          type: integer
+          description: The key creation date
+          format: int64
+    DnssecResponse:
+      required:
+        - dsRecords
+      type: object
+      properties:
+        domainId:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        domainName:
+          type: string
+          description: The Domain name
+          example: example.com
+        status:
+          type: string
+          description: The DNSSEC status of the domain.
+          example: ENABLED
+          enum:
+            - ENABLED
+            - DISABLED
+            - DELETION_PROGRESS
+        isRegistrarSynced:
+          type: boolean
+          description: Indicates if the DS record is updated at the registrar.
+          example: false
+        lastSyncedAt:
+          type: integer
+          description:
+            "The last time the DNSSEC status of the domain was checked.\
+            \ (Unix epoch time, in milliseconds)."
+          format: int64
+          example: 1608754155000
+        statusChangedAt:
+          type: integer
+          description:
+            "The last time the DNSSEC status changed. (Unix epoch time,\
+            \ in milliseconds)."
+          format: int64
+          example: 1608754155000
+        dsRecord:
+          $ref: "#/components/schemas/DnssecKeysResponseDto"
+        registrarDetails:
+          $ref: "#/components/schemas/RegistrarDetails"
+        dsRecords:
+          $ref: "#/components/schemas/DnssecKeysResponseDto"
+    DnssecResponseApi:
+      type: object
+      properties:
+        value:
+          $ref: "#/components/schemas/DnssecResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    DomainAddRequest:
+      required:
+        - blockDomain
+        - ddosThreshold
+        - name
+        - type
+      type: object
+      properties:
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        blockDomain:
+          type: boolean
+          description: Indicates whether the domain is blocked or not
+          example: false
+        managedDomain:
+          $ref: "#/components/schemas/ManagedDomainRequest"
+        proxyDomain:
+          $ref: "#/components/schemas/ProxyDomainRequest"
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        type:
+          type: string
+          description: The Domain type
+          example: MANAGED
+          enum:
+            - PROXY
+            - MANAGED
+            - SECONDARY
+            - MANAGED_BANK
+    DomainAttackResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainAttacksResponse"
+    DomainAttacksResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The Attack ID
+          format: int64
+          example: 100
+        domainId:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        domainName:
+          type: string
+          description: The domain name
+          example: www.example.com
+        startedAt:
+          type: integer
+          description: The Attack Start Date in milliseconds
+          format: int64
+          example: 1608566594000
+        endedAt:
+          type: integer
+          description: The Attack End Date in milliseconds
+          format: int64
+          example: 1608581355000
+        detectedBy:
+          type: integer
+          description: The Machine ID
+          format: int32
+          example: 1000
+        type:
+          type: string
+          description: The Attack Type
+          example: DDOS
+          enum:
+            - DDOS
+        queriesPerSecondPeak:
+          type: number
+          description: Peak queries per second during the attack
+          format: float
+          example: 100.0
+        queriesPerSecondAvg:
+          type: number
+          description: Average queries per second during the attack
+          format: float
+          example: 100.0
+        ddosThreshold:
+          type: integer
+          description: The DDoS threshold value that were configured during the attack
+          format: int64
+          example: 100
+        initialRps:
+          type: integer
+          description:
+            The initial RPS that was identified and triggered the DDoS
+            attack
+          format: int64
+          example: 100
+    DomainConfigurationInfo:
+      type: object
+      properties:
+        configurationStatus:
+          type: string
+          description: The Domain configuration status
+          example: DONE
+          enum:
+            - DS_VALIDATION_REQUIRED
+            - DNSSEC_VALIDATION_REQUIRED
+            - VALIDATION_REQUIRED
+            - NS_VALIDATION_REQUIRED
+            - DONE
+        lastStatusDate:
+          type: integer
+          description: The last configuration status change date in milliseconds
+          format: int64
+          example: 1608754155000
+        statusCheckedAt:
+          type: integer
+          description: The Domain last status check date in milliseconds
+          format: int64
+          example: 1608754184000
+        impervaNsRecords:
+          type: array
+          description: A list of NS records provided by Imperva
+          example:
+            "[\"ns1.a0.impervasecuredns.net\",\"ns1.a1.impervasecuredns.net\"\
+            , \"ns1.a2.impervasecuredns.net\"]"
+          items:
+            type: string
+        validationRecord:
+          type: string
+          description: The TXT record for domain validation
+          example: 7e2a55815405314e079b9568c912ccfbd35c83d8
+    DomainEditRequest:
+      required:
+        - blockDomain
+        - ddosThreshold
+      type: object
+      properties:
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        blockDomain:
+          type: boolean
+          description: Indicates whether the domain is blocked or not
+          example: false
+        managedDomain:
+          $ref: "#/components/schemas/ManagedDomainRequest"
+        proxyDomain:
+          $ref: "#/components/schemas/ProxyDomainRequest"
+    DomainResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 200
+        type:
+          type: string
+          description: The Domain type
+          example: MANAGED
+          enum:
+            - PROXY
+            - MANAGED
+            - SECONDARY
+            - MANAGED_BANK
+        configurationStatus:
+          type: string
+          description: The Domain configuration status
+          example: DONE
+          enum:
+            - DS_VALIDATION_REQUIRED
+            - DNSSEC_VALIDATION_REQUIRED
+            - VALIDATION_REQUIRED
+            - NS_VALIDATION_REQUIRED
+            - DONE
+        lastStatusDate:
+          type: integer
+          description: The last configuration status change date in milliseconds
+          format: int64
+          example: 1608754155000
+        validationRecord:
+          type: string
+          description: The TXT record for domain validation
+          example: 7e2a55815405314e079b9568c912ccfbd35c83d8
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        blockDomain:
+          type: boolean
+          description: Indicates whether the domain is blocked or not
+          example: false
+        creationDate:
+          type: integer
+          description: The Domain creation date in milliseconds
+          format: int64
+          example: 1608581355000
+        lastSavedAt:
+          type: integer
+          description: The Domain last save date in milliseconds
+          format: int64
+          example: 1608754155000
+        statusCheckedAt:
+          type: integer
+          description: The Domain last status check date in milliseconds
+          format: int64
+          example: 1608754184000
+        impervaNsRecords:
+          type: array
+          description: A list of NS records provided by Imperva
+          example: "[ns241.a0.impervasecuredns.net,ns79.a1.impervasecuredns.net,ns158.a2.impervasecuredns.net]"
+          items:
+            type: string
+        managedDomain:
+          $ref: "#/components/schemas/ManagedDomainResponse"
+        proxyDomain:
+          $ref: "#/components/schemas/ProxyDomainResponse"
+    DomainResponseV3:
+      required:
+        - name
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 200
+        type:
+          type: string
+          description: The Domain type
+          example: Protected
+          enum:
+            - Protected
+            - Primary
+            - Secondary
+        creationDate:
+          type: integer
+          description: The Domain creation date in milliseconds
+          format: int64
+          example: 1608581355000
+        lastSavedAt:
+          type: integer
+          description: The Domain last save date in milliseconds
+          format: int64
+          example: 1608754155000
+        configurationStatusDetails:
+          $ref: "#/components/schemas/DomainConfigurationInfo"
+    DomainStatisticsDto:
+      type: object
+      properties:
+        domainId:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        numOfRequestsTotalPeak:
+          type: number
+          description: Peak number of requests (RPS) in the time frame
+          format: float
+          example: 5.0
+        numOfRequestsTotalAverage:
+          type: number
+          description: Average number of requests (RPS) in the time frame
+          format: float
+          example: 3.21
+        numOfRequestsPassedPeak:
+          type: number
+          description: Peak number of passed requests (RPS) in the time frame
+          format: float
+          example: 3.0
+        numOfRequestsPassedAverage:
+          type: number
+          description: Average number of passed requests (RPS) in the time frame
+          format: float
+          example: 2.54
+        numOfRequestsBlockedPeak:
+          type: number
+          description: Peak number of blocked requests (RPS) in the time frame
+          format: float
+          example: 2.0
+        numOfRequestsBlockedAverage:
+          type: number
+          description: Average number of blocked requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfRequestsCachedPeak:
+          type: number
+          description: Peak number of cached requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfRequestsCachedAverage:
+          type: number
+          description: Average number of cached requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfTotalRequests:
+          type: number
+          description: Total requests in the time frame
+          format: float
+          example: 1000.0
+        numberOfTotalBlockRequests:
+          type: number
+          description: Total blocked requests in the time frame
+          format: float
+          example: 700.0
+        numberOfRequestsCached:
+          type: number
+          description: Total cached requests in the time frame
+          format: float
+          example: 280.0
+        numberOfRequestsPassedToOrigin:
+          type: number
+          description: Total passed to origin requests in the time frame
+          format: float
+          example: 20.0
+    DomainStatisticsSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatisticsResponse"
+    GetDomainAttacksResponse:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainAttacksResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    GetDomainStatisticsResponse:
+      type: object
+      properties:
+        value:
+          $ref: "#/components/schemas/StatisticsResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    GetDomainsResponse:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/DomainResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    ManagedDomainRecordRequest:
+      required:
+        - data
+        - id
+        - name
+        - type
+      type: object
+      properties:
+        id:
+          type: integer
+          description: The Record id
+          format: int64
+          example: 1000
+        name:
+          type: string
+          description: The Record name
+          example: www.example.com
+        ttl:
+          type: integer
+          description: The Record TTL
+          format: int32
+          example: 1
+        type:
+          type: string
+          description: The Record type
+          example: A
+          enum:
+            - A
+            - AAAA
+            - NS
+            - MX
+            - TXT
+            - CNAME
+            - SRV
+            - PTR
+        classType:
+          type: string
+          description: The Record class
+          example: IN
+          enum:
+            - IN
+            - CH
+            - HS
+        data:
+          type: array
+          description: The Record data
+          example: '["1.2.3.4"]'
+          items:
+            type: string
+        comment:
+          type: string
+          description: The Record comment
+          example: Example comment
+    ManagedDomainRecordResponse:
+      type: object
+      properties:
+        dnsRecords:
+          type: array
+          description: A List of domain records
+          items:
+            $ref: "#/components/schemas/ManagedDomainRecordRequest"
+        unsupportedDnsRecords:
+          type: array
+          description: A List of unsupported domain records
+          items:
+            $ref: "#/components/schemas/ManagedDomainRecordRequest"
+    ManagedDomainRequest:
+      type: object
+      properties:
+        ownerEmail:
+          type: string
+          description: The Domain owner email
+          example: admin@example.com
+        defaultTtl:
+          type: integer
+          description: The length of time for the DNS resolver to cache a DNS response.
+          format: int32
+          example: 3600
+        minTtl:
+          type: integer
+          description:
+            The length of time for the DNS resolver to cache a negative
+            DNS response - where the information on the requested domain is unknown
+            or does not exist.
+          format: int32
+          example: 1
+        secondaryDomain:
+          $ref: "#/components/schemas/SecondaryDomainRequest"
+        tsigDetails:
+          $ref: "#/components/schemas/SecondaryTsigDetailsResponse"
+    ManagedDomainResponse:
+      type: object
+      properties:
+        ownerEmail:
+          type: string
+          description: The Domain owner email
+          example: admin@example.com
+        defaultTtl:
+          type: integer
+          description: The length of time for the DNS resolver to cache a DNS response.
+          format: int32
+          example: 3600
+        minTtl:
+          type: integer
+          description:
+            The length of time for the DNS resolver to cache a negative
+            DNS response - where the information on the requested domain is unknown
+            or does not exist.
+          format: int32
+          example: 1
+        secondaryDomain:
+          $ref: "#/components/schemas/SecondaryDomainResponse"
+        registrarDetails:
+          $ref: "#/components/schemas/RegistrarDetails"
+        tsigDetails:
+          $ref: "#/components/schemas/SecondaryTsigDetailsResponse"
+    MultiStatistic:
+      type: object
+      properties:
+        metric:
+          type: string
+          description: Name of metric
+          example: NUM_OF_REQUESTS_TOTAL
+        values:
+          type: array
+          description: Values of the metric
+          example: "[4.67,5.6]"
+          items:
+            type: object
+            properties: {}
+        interval:
+          type: integer
+          description: Metric interval in seconds
+          format: int64
+          example: 15000
+    OriginServerRequestDistributionDto:
+      type: object
+      properties:
+        category:
+          type: string
+          description:
+            "Distribution of requests by category like IP, name server,\
+            \ or service. Helps identify traffic load."
+          example: ns1.example.com
+        value:
+          type: string
+          description: requests distribution value(number)
+          example: "5000"
+    OriginServerStatsResponseDto:
+      required:
+        - multiStatisticDtoList
+        - requestDistributionDto
+        - singleStatisticDtoList
+      type: object
+      properties:
+        serverName:
+          type: string
+          description: The origin server name
+          example: ns1.example.com
+        multiStatisticDtoList:
+          type: array
+          items:
+            $ref: "#/components/schemas/MultiStatistic"
+        singleStatisticDtoList:
+          type: array
+          items:
+            $ref: "#/components/schemas/SingleStatistic"
+        requestDistributionDto:
+          type: array
+          items:
+            $ref: "#/components/schemas/OriginServerRequestDistributionDto"
+    OriginStatisticsSuccessResponseV3:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OriginServerStatsResponseDto"
+    PrimaryDomainRequest:
+      required:
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        ownerEmail:
+          type: string
+          description: The Domain owner email
+          example: admin@example.com
+        defaultTtl:
+          type: integer
+          description: The length of time for the DNS resolver to cache a DNS response.
+          format: int32
+          example: 3600
+        minTtl:
+          type: integer
+          description:
+            The length of time for the DNS resolver to cache a negative
+            DNS response - where the information on the requested domain is unknown
+            or does not exist.
+          format: int32
+          example: 1
+    PrimaryDomainResponse:
+      required:
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        ownerEmail:
+          type: string
+          description: The Domain owner email
+          example: admin@example.com
+        defaultTtl:
+          type: integer
+          description: The length of time for the DNS resolver to cache a DNS response.
+          format: int32
+          example: 3600
+        minTtl:
+          type: integer
+          description:
+            The length of time for the DNS resolver to cache a negative
+            DNS response - where the information on the requested domain is unknown
+            or does not exist.
+          format: int32
+          example: 1
+        id:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 200
+        type:
+          type: string
+          description: The Domain type
+          example: Primary
+          enum:
+            - Protected
+            - Primary
+            - Secondary
+        creationDate:
+          type: integer
+          description: The Domain creation date in milliseconds
+          format: int64
+          example: 1608581355000
+        lastSavedAt:
+          type: integer
+          description: The Domain last save date in milliseconds
+          format: int64
+          example: 1608754155000
+        configurationStatusDetails:
+          $ref: "#/components/schemas/DomainConfigurationInfo"
+        registrarDetails:
+          $ref: "#/components/schemas/RegistrarDetails"
+    PrimaryDomainSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrimaryDomainResponse"
+    PrimaryIpAddressDto:
+      type: object
+      properties:
+        value:
+          type: string
+          description: The primary ip value
+    PrimaryIpAddressResponse:
+      type: object
+      properties:
+        value:
+          type: string
+          description: The primary ip value
+        id:
+          type: integer
+          description: The primary ip id
+          format: int64
+    PrimaryIpsResponse:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrimaryIpAddressResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    ProtectedDomainRequest:
+      required:
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        outgoingRequestRateLow:
+          type: integer
+          description: The outgoing request rate low threshold
+          format: int32
+          example: 10
+        outgoingRequestRateHigh:
+          type: integer
+          description: The outgoing request rate high threshold
+          format: int32
+          example: 50
+        safeSubDomains:
+          type: array
+          description:
+            "A list of safe sub domains, **Important:** By default, this\
+            \ operation will add safe records with the 'ALL_TYPES' option for their\
+            \ type, which is not recommended. It is advisable to use the alternative\
+            \ field [protectedSafeRecordList]"
+          example: '["www", "http", "static"]'
+          items:
+            type: string
+        protectedSafeSubDomainList:
+          type: array
+          description: A list of protected safe domains
+          items:
+            $ref: "#/components/schemas/ProtectedSafeRecord"
+        originalNSRecords:
+          type: array
+          description: A list of the original NS records of the domain
+          example:
+            "[\"ns101.cloudns.net.\",\"ns102.cloudns.net.\",\"ns103.cloudns.net.\"\
+            ]"
+          items:
+            type: string
+        blockRecordTypes:
+          type: array
+          description: A list of block record types which will consistently be blocked.
+          items:
+            $ref: "#/components/schemas/BlockRecordType"
+    ProtectedDomainResponse:
+      required:
+        - adaptiveThreshold
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        outgoingRequestRateLow:
+          type: integer
+          description: The outgoing request rate low threshold
+          format: int32
+          example: 10
+        outgoingRequestRateHigh:
+          type: integer
+          description: The outgoing request rate high threshold
+          format: int32
+          example: 50
+        safeSubDomains:
+          type: array
+          description:
+            "A list of safe sub domains, **Important:** By default, this\
+            \ operation will add safe records with the 'ALL_TYPES' option for their\
+            \ type, which is not recommended. It is advisable to use the alternative\
+            \ field [protectedSafeRecordList]"
+          example: '["www", "http", "static"]'
+          items:
+            type: string
+        protectedSafeSubDomainList:
+          type: array
+          description: A list of protected safe domains
+          items:
+            $ref: "#/components/schemas/ProtectedSafeRecord"
+        originalNSRecords:
+          type: array
+          description: A list of the original NS records of the domain
+          example:
+            "[\"ns101.cloudns.net.\",\"ns102.cloudns.net.\",\"ns103.cloudns.net.\"\
+            ]"
+          items:
+            type: string
+        blockRecordTypes:
+          type: array
+          description: A list of block record types which will consistently be blocked.
+          items:
+            $ref: "#/components/schemas/BlockRecordType"
+        id:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 200
+        type:
+          type: string
+          description: The Domain type
+          example: Protected
+          enum:
+            - Protected
+            - Primary
+            - Secondary
+        creationDate:
+          type: integer
+          description: The Domain creation date in milliseconds
+          format: int64
+          example: 1608581355000
+        lastSavedAt:
+          type: integer
+          description: The Domain last save date in milliseconds
+          format: int64
+          example: 1608754155000
+        configurationStatusDetails:
+          $ref: "#/components/schemas/DomainConfigurationInfo"
+        isAdaptiveThresholdEnabled:
+          type: boolean
+          description: The domain configuration details
+          example: true
+        adaptiveThreshold:
+          $ref: "#/components/schemas/AdaptiveThresholdRequestDto"
+    ProtectedDomainSafeRecordsRequest:
+      type: object
+      properties:
+        safeSubDomains:
+          type: array
+          description:
+            DNS requests for these sub zones are answered until the request
+            rate passes the rate limit threshold.
+          example: '["www", "http", "static"]'
+          items:
+            type: string
+    ProtectedDomainSafeRecordsResponse:
+      type: object
+      properties:
+        safeSubDomains:
+          type: array
+          description:
+            DNS requests for these sub zones are answered until the request
+            rate passes the rate limit threshold.
+          example: '["www", "http", "static"]'
+          items:
+            type: string
+    ProtectedDomainSafeRecordsSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProtectedDomainSafeRecordsResponse"
+    ProtectedDomainSafeRecordsTypeRequest:
+      type: object
+      properties:
+        safeSubDomains:
+          type: array
+          description:
+            DNS requests for these sub zones are answered until the request
+            rate passes the rate limit threshold.
+          example: '["www", "http", "static"]'
+          items:
+            $ref: "#/components/schemas/ProtectedSafeRecord"
+    ProtectedDomainSafeRecordsTypeResponse:
+      type: object
+      properties:
+        safeSubDomains:
+          type: array
+          description:
+            DNS requests for these sub zones are answered until the request
+            rate passes the rate limit threshold.
+          items:
+            $ref: "#/components/schemas/ProtectedSafeRecord"
+    ProtectedDomainSafeRecordsTypeSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProtectedDomainSafeRecordsTypeResponse"
+    ProtectedDomainSuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProtectedDomainResponse"
+    ProtectedSafeRecord:
+      type: object
+      properties:
+        recordName:
+          type: string
+          description:
+            "The prefix for the domain name. For example, if the full domain\
+            \ is example.com, the prefix would be 'www'."
+          example: www
+        recordTypes:
+          type: string
+          description:
+            "The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES\
+            \ allows all record types"
+          example: "A,TXT,CNAME"
+    ProxyDomainRequest:
+      type: object
+      properties:
+        outgoingRequestRateLow:
+          type: integer
+          description: The outgoing request rate low threshold
+          format: int32
+          example: 10
+        outgoingRequestRateHigh:
+          type: integer
+          description: The outgoing request rate high threshold
+          format: int32
+          example: 50
+        safeSubDomains:
+          type: array
+          description: A list of safe sub domains
+          example: "[a.example.com, b.example.com]"
+          items:
+            type: string
+        bypassDomain:
+          type: boolean
+          description:
+            "When bypass mode = true, queries for this domain bypass Imperva\
+            \ and are served directly by your origin."
+          example: false
+        originalNSRecords:
+          type: array
+          description: A list of the original NS records of the domain
+          example: "[ns101.cloudns.net.,ns102.cloudns.net.,ns103.cloudns.net.]"
+          items:
+            type: string
+        blockRecordTypes:
+          type: array
+          description: A list of block record types which will consistently be blocked.
+          items:
+            $ref: "#/components/schemas/BlockRecordType"
+    ProxyDomainResponse:
+      type: object
+      properties:
+        originalNsRecords:
+          type: array
+          description: A list of the original NS records of the domain
+          example: "[ns101.cloudns.net.,ns102.cloudns.net.,ns103.cloudns.net.]"
+          items:
+            type: string
+        safeSubDomains:
+          type: array
+          description: A list of safe sub domains
+          example: "[a.example.com, b.example.com]"
+          items:
+            type: string
+        blockRecordTypes:
+          type: array
+          description: A list of block record types which will consistently be blocked.
+          items:
+            $ref: "#/components/schemas/BlockRecordType"
+        outgoingRequestRateLow:
+          type: integer
+          description: The outgoing request rate low threshold
+          format: int32
+          example: 10
+        outgoingRequestRateHigh:
+          type: integer
+          description: The outgoing request rate high threshold
+          format: int32
+          example: 50
+        bypassDomain:
+          type: boolean
+          description:
+            "When bypass mode = true, queries for this domain bypass Imperva\
+            \ and are served directly by your origin."
+          example: false
+    PurgeCacheRequest:
+      required:
+        - resourceType
+        - resourceValue
+      type: object
+      properties:
+        resourceType:
+          type: string
+          description: The type of the requested resource to purge
+          example: A
+        resourceValue:
+          type: string
+          description: The value of the requested resource to purge
+          example: 1.2.3.4
+    PurgeCacheRequestV3:
+      required:
+        - purgeType
+      type: object
+      properties:
+        purgeType:
+          type: string
+          description:
+            "The type of the purge, ALL - will purge all resources under\
+            \ domain, SINGLE will purge the given resource"
+          example: SINGLE
+          enum:
+            - ALL
+            - SINGLE
+        resourceType:
+          type: string
+          description: The type of the requested resource to purge
+          example: A
+        resourceValue:
+          type: string
+          description: The value of the requested resource to purge
+          example: 1.2.3.4
+    RecordValidationResponse:
+      type: object
+      properties:
+        hasFound:
+          type: boolean
+          description:
+            Indicates whether the record for validation was found in the
+            DNS Protection service
+          example: true
+        message:
+          type: string
+          description: Informative message about the validation record
+          example: TXT record was found!
+        recordValidationMap:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: Record name to is found indication map
+    RegistrarDetails:
+      type: object
+      properties:
+        registrar:
+          type: string
+          description: Domain registrar name
+          example: "GoDaddy.com, LLC"
+        registrarUrl:
+          type: string
+          description: Domain registrar URL
+          example: http://www.godaddy.com
+    SecondaryDomainRequest:
+      required:
+        - primaryIpAddresses
+      type: object
+      properties:
+        primaryIpAddresses:
+          type: array
+          description: The IP address of the primary DNS server
+          items:
+            $ref: "#/components/schemas/PrimaryIpAddressResponse"
+        port:
+          type: integer
+          description: The port number
+          format: int32
+          example: 53
+        type:
+          type: string
+          description: The transfer type
+          example: AXFR
+          enum:
+            - AXFR
+        isCustomSync:
+          type: boolean
+          description:
+            Indicates whether the zone should be synchronized according
+            to the custom interval
+          example: false
+        customSyncIntervalMillis:
+          type: integer
+          description: "The custom synchronization interval, in milliseconds"
+          format: int32
+          example: 60000
+    SecondaryDomainRequestV3:
+      required:
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        primaryDetails:
+          $ref: "#/components/schemas/SecondaryPrimaryDetails"
+        type:
+          type: string
+          description: The transfer type
+          example: AXFR
+          enum:
+            - AXFR
+        isCustomSync:
+          type: boolean
+          description:
+            Indicates whether the zone should be synchronized according
+            to the custom interval
+          example: false
+        customSyncIntervalMillis:
+          type: integer
+          description: "The custom synchronization interval, in milliseconds"
+          format: int32
+          example: 60000
+    SecondaryDomainResponse:
+      required:
+        - customSync
+        - id
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        primaryIpAddresses:
+          type: array
+          description: The IP addresses of the primary DNS server
+          example: "[1.1.1.1,2.2.2.2]"
+          items:
+            $ref: "#/components/schemas/PrimaryIpAddressDto"
+        port:
+          type: integer
+          description: The port number
+          format: int32
+          example: 53
+        type:
+          type: string
+          description: The transfer type
+          example: AXFR
+          enum:
+            - AXFR
+        isCustomSync:
+          type: boolean
+          description:
+            Indicates whether the zone should be synchronized according
+            to the custom interval
+          example: false
+        customSyncIntervalMillis:
+          type: integer
+          description: "The custom synchronization interval, in milliseconds"
+          format: int32
+          example: 30000
+        defaultSyncIntervalMillis:
+          type: integer
+          description: "The default synchronization interval, in milliseconds"
+          format: int32
+          example: 120000
+        retryIntervalMillis:
+          type: integer
+          description:
+            "The retry interval in case previous synchronization failed,\
+            \ in milliseconds"
+          format: int32
+          example: 2400
+        lastSyncedAt:
+          type: integer
+          description: The last synchronization date in milliseconds
+          format: int64
+          example: 1608754155000
+        lastSyncResult:
+          type: string
+          description: The last synchronization result
+          example: SUCCESS
+          enum:
+            - SUCCESS
+            - ERROR_AUTHENTICATION
+            - ERROR_TSIG
+            - ERROR_GENERAL
+        syncInstructions:
+          type: string
+          description: The instructions in case last synchronization failed
+        customSync:
+          type: boolean
+    SecondaryDomainResponseV3:
+      required:
+        - ddosThreshold
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+          description: The Domain name
+          example: www.example.com
+        ddosThreshold:
+          type: integer
+          description:
+            The maximum incoming query rate (QPS) for the domain. The threshold
+            above which Imperva DDoS mitigation is triggered.
+          format: int32
+          example: 40
+        id:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+        accountId:
+          type: integer
+          description: The Account ID
+          format: int64
+          example: 200
+        type:
+          type: string
+          description: The Domain type
+          example: Secondary
+          enum:
+            - Protected
+            - Primary
+            - Secondary
+        creationDate:
+          type: integer
+          description: The Domain creation date in milliseconds
+          format: int64
+          example: 1608581355000
+        lastSavedAt:
+          type: integer
+          description: The Domain last save date in milliseconds
+          format: int64
+          example: 1608754155000
+        primaryDetails:
+          $ref: "#/components/schemas/SecondaryPrimaryDetails"
+        secondaryTransferDetails:
+          $ref: "#/components/schemas/SecondaryTransferDetails"
+        configurationStatusDetails:
+          $ref: "#/components/schemas/DomainConfigurationInfo"
+    SecondaryPrimaryDetails:
+      required:
+        - primaryIpAddresses
+      type: object
+      properties:
+        primaryIpAddresses:
+          type: array
+          description: The IP address of the primary DNS server
+          items:
+            $ref: "#/components/schemas/PrimaryIpAddressResponse"
+        tsigDetails:
+          $ref: "#/components/schemas/SecondaryTsigDetailsResponse"
+        port:
+          type: integer
+          description: The port number
+          format: int32
+          example: 53
+    SecondarySuccessResponse:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecondaryDomainResponseV3"
+    SecondaryTransferDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The transfer type
+          example: AXFR
+          enum:
+            - AXFR
+        isCustomSync:
+          type: boolean
+          description:
+            Indicates whether the zone should be synchronized according
+            to the custom interval
+          example: false
+        customSyncIntervalMillis:
+          type: integer
+          description: "The custom synchronization interval, in milliseconds"
+          format: int32
+          example: 30000
+        defaultSyncIntervalMillis:
+          type: integer
+          description: "The default synchronization interval, in milliseconds"
+          format: int32
+          example: 120000
+        retryIntervalMillis:
+          type: integer
+          description:
+            "The retry interval in case previous synchronization failed,\
+            \ in milliseconds"
+          format: int32
+          example: 2400
+        lastSyncedAt:
+          type: integer
+          description: The last synchronization date in milliseconds
+          format: int64
+          example: 1608754155000
+        lastSyncResult:
+          type: string
+          description: The last synchronization result
+          example: SUCCESS
+          enum:
+            - SUCCESS
+            - ERROR_AUTHENTICATION
+            - ERROR_TSIG
+            - ERROR_GENERAL
+        syncInstructions:
+          type: string
+          description: The instructions in case last synchronization failed
+    SecondaryTsigDetailsResponse:
+      type: object
+      properties:
+        isEnabled:
+          type: boolean
+          description: When true - TSIG is enabled
+        tsigKeys:
+          type: array
+          description: When true - TSIG is enabled
+          items:
+            $ref: "#/components/schemas/TsigKeyDtoResponse"
+    SiemConfigResponseDto:
+      required:
+        - accountId
+        - appliedOnAllAssets
+        - assetIds
+        - configurationId
+        - datasetType
+        - isEnabled
+        - region
+      type: object
+      properties:
+        assetIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        region:
+          type: string
+          enum:
+            - US
+            - EU
+            - APAC
+            - AU
+        accountId:
+          type: integer
+          format: int64
+        configurationId:
+          type: integer
+          format: int64
+        isEnabled:
+          type: boolean
+        appliedOnAllAssets:
+          type: boolean
+        datasetType:
+          type: string
+          enum:
+            - DNS_Protection_Events
+            - DNS_Traffic_Logs
+            - DNS_Security_Logs
+    SiemConfigurationRequest:
+      required:
+        - appliedOnAllAssets
+        - siemLogType
+      type: object
+      properties:
+        region:
+          type: string
+          description: The Region
+          example: US
+          enum:
+            - US
+            - EU
+            - APAC
+            - AU
+        assetIds:
+          type: array
+          description: Asset Ids List
+          example: "[123,456]"
+          items:
+            type: integer
+            format: int64
+        siemLogType:
+          type: string
+          description: Siem log type
+          example: DNS_Protection_Events
+          enum:
+            - DNS_Protection_Events
+            - DNS_Traffic_Logs
+            - DNS_Security_Logs
+        appliedOnAllAssets:
+          type: boolean
+          description: appliedOnAllAssets
+          example: true
+    SimpleDomainAttacksResponse:
+      type: object
+      properties:
+        value:
+          $ref: "#/components/schemas/DomainAttacksResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    SimpleDomainResponse:
+      type: object
+      properties:
+        value:
+          $ref: "#/components/schemas/DomainResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    SimpleTextSuccessResponse:
+      type: object
+      properties:
+        value:
+          type: string
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    SimpleTextSuccessResponseV3:
+      required:
+        - data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+    SingleStatistic:
+      type: object
+      properties:
+        value:
+          type: object
+          properties: {}
+          description: Value of metric
+          example: "5.6"
+        metric:
+          type: string
+          description: Name of metric
+          example: NUM_OF_REQUESTS_TOTAL_PEAK
+        domainId:
+          type: integer
+          description: The Domain ID
+          format: int64
+          example: 100
+    StatisticsResponse:
+      type: object
+      properties:
+        from:
+          type: integer
+          description: The Statistics time frame Start Date in milliseconds
+          format: int64
+          example: 1608566594000
+        to:
+          type: integer
+          description: The Statistics time frame End Date in milliseconds
+          format: int64
+          example: 1608566594000
+        domainIds:
+          type: array
+          description: The Domain ID
+          example: "100"
+          items:
+            type: integer
+            format: int64
+        numOfRequestsTotalPeak:
+          type: number
+          description: Peak number of requests (RPS) in the time frame
+          format: float
+          example: 5.0
+        numOfRequestsTotalAverage:
+          type: number
+          description: Average number of requests (RPS) in the time frame
+          format: float
+          example: 3.21
+        numOfRequestsPassedPeak:
+          type: number
+          description: Peak number of passed requests (RPS) in the time frame
+          format: float
+          example: 3.0
+        numOfRequestsPassedAverage:
+          type: number
+          description: Average number of passed requests (RPS) in the time frame
+          format: float
+          example: 2.54
+        numOfRequestsBlockedPeak:
+          type: number
+          description: Peak number of blocked requests (RPS) in the time frame
+          format: float
+          example: 2.0
+        numOfRequestsBlockedAverage:
+          type: number
+          description: Average number of blocked requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfRequestsCachedPeak:
+          type: number
+          description: Peak number of cached requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfRequestsCachedAverage:
+          type: number
+          description: Average number of cached requests (RPS) in the time frame
+          format: float
+          example: 0.67
+        numberOfTotalRequests:
+          type: number
+          description: Total requests in the time frame
+          format: float
+          example: 1000.0
+        numberOfTotalBlockRequests:
+          type: number
+          description: Total blocked requests in the time frame
+          format: float
+          example: 700.0
+        numberOfRequestsCached:
+          type: number
+          description: Total cached requests in the time frame
+          format: float
+          example: 280.0
+        numberOfRequestsPassedToOrigin:
+          type: number
+          description: Total passed to origin requests in the time frame
+          format: float
+          example: 20.0
+    SyncDetailsDto:
+      required:
+        - originServerIpList
+        - port
+        - tsigKeys
+        - type
+      type: object
+      properties:
+        originServerIpList:
+          type: array
+          items:
+            type: string
+        type:
+          type: string
+          enum:
+            - AXFR
+            - IXFR
+        port:
+          type: integer
+          format: int32
+        tsigKeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/TsigKeyDto"
+        isTsigEnabled:
+          type: boolean
+    TsigKeyDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The TSIG Signature Algorithm type
+          enum:
+            - MD5
+            - SHA1
+            - SHA224
+            - SHA256
+            - SHA384
+            - SHA512
+        name:
+          type: string
+          description: The TSIG name
+        value:
+          type: string
+          description: The TSIG value
+    TsigKeyDtoResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The TSIG Signature Algorithm type
+          enum:
+            - MD5
+            - SHA1
+            - SHA224
+            - SHA256
+            - SHA384
+            - SHA512
+        name:
+          type: string
+          description: The TSIG name
+        value:
+          type: string
+          description: The TSIG value
+        id:
+          type: integer
+          description: The TSIG key id
+          format: int64
+    TsigResponse:
+      type: object
+      properties:
+        value:
+          type: array
+          items:
+            $ref: "#/components/schemas/TsigKeyDtoResponse"
+        isError:
+          type: boolean
+          description: States if an error has occurred
+          example: false
+    UpdateStatusRequestDto:
+      required:
+        - isEnabled
+      type: object
+      properties:
+        isEnabled:
+          type: boolean
+  securitySchemes:
+    api_id:
+      type: apiKey
+      description:
+        An API ID created and managed in the Imperva Cloud Security Console
+        and used for authentication
+      name: x-API-Id
+      in: header
+    api_key:
+      type: apiKey
+      description:
+        An API key created and managed in the Imperva Cloud Security Console
+        and used for authentication
+      name: x-API-Key
+      in: header
+x-original-swagger-version: "2.0"

@@ -1,0 +1,55 @@
+provider:
+  name: incapdns
+resources:
+  managed_domain:
+    create:
+      path: /v3/domains/primary
+      method: POST
+    read:
+      path: /v3/domains/primary/{domain-id}
+      method: GET
+    update:
+      path: /v3/domains/primary/{domain-id}
+      method: PUT
+    delete:
+      path: /v3/domains/primary/{domain-id}
+      method: DELETE
+  managed_domain_records:
+    create:
+      path: /domain/{domainId}/records
+      method: POST
+    read:
+      path: /domain/{domainId}/records
+      method: GET
+    update:
+      path: /domain/{domainId}/records
+      method: PUT
+    delete:
+      path: /domain/{domainId}/records
+      method: DELETE
+  protected_domain:
+    create:
+      path: /v3/domains/protected
+      method: POST
+    read:
+      path: /v3/domains/protected/{domain-id}
+      method: GET
+    update:
+      path: /v3/domains/protected/{domain-id}
+      method: PUT
+    delete:
+      path: /v3/domains/protected/{domain-id}
+      method: DELETE
+data_sources:
+  check_domain_records:
+    read:
+      path: /domain/{domainId}/validate
+      method: POST
+  managed_domains:
+    read:
+      path: /v3/domains/primary
+      method: GET
+  protected_domains:
+    read:
+      path: /v3/domains/protected
+      method: GET
