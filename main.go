@@ -11,7 +11,7 @@ import (
 
 func main() {
 	opts := providerserver.ServeOpts{
-		Address: "hashicorp.com/edu/incapdns",
+		Address: "hashicorp.com/frmdz/incapdns",
 	}
 
 	err := providerserver.Serve(context.Background(), provider.New(), opts)

@@ -60,8 +60,8 @@ func (p *incapdnsProvider) Configure(ctx context.Context, req provider.Configure
 
 	// TODO: check errors
 	credentials := client.IncapdnsCredentials{
-		APIID:  config.APIID.String(),
-		APIKey: config.APIID.String(),
+		APIID:  config.APIID.ValueString(),
+		APIKey: config.APIKey.ValueString(),
 	}
 
 	// TODO: should I allow the user to set a base path?
