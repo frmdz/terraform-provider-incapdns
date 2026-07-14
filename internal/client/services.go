@@ -177,3 +177,19 @@ func (service *PrimaryDomainV3) GetDomains() ([]models.PrimaryDomainResponse, er
 
 	return resp.Data, nil
 }
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-getPrimaryDomainclea
+func (service *PrimaryDomainV3) GetDomain(domainID int64) ([]models.PrimaryDomainResponse, error) {
+
+	resp, err := DoGeneric[models.PrimaryDomainSuccessResponse](service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodGet,
+	})
+
+	if err != nil {
+		return []models.PrimaryDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
