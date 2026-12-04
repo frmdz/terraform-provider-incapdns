@@ -181,30 +181,41 @@ func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
-	const maybeCreated = "The record may exist in Imperva. Look for it in the console, then import it."
+	const recordMaybeCreated = "The record may exist in Imperva. Look for it in the console, then import it."
 
 	recordWrites.Lock()
 	defer recordWrites.Unlock()
+
+	// the IDs before the write tell the new record apart from an identical old one
+	before, err := r.client.PrimaryDomainRecords.GetRecords(data.DomainID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading records", err.Error())
+		return
+	}
+	existing := map[int64]bool{}
+	for _, other := range slices.Concat(before.DnsRecords, before.UnsupportedDnsRecords) {
+		existing[other.Id] = true
+	}
 
 	zone, err := r.client.PrimaryDomainRecords.AddRecords(data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
 		if !strings.HasPrefix(detail, "Status 4") {
-			detail += "\n\n" + maybeCreated
+			detail += "\n\n" + recordMaybeCreated
 		}
 		resp.Diagnostics.AddError("Error creating record", detail)
 		return
 	}
 
-	// the API returns the whole zone, and a record is unique by name, type and data
+	// the API returns the whole zone. Do not compare data, because the API can change it
 	created, found := findRecord(zone, func(other models.ManagedDomainRecordRequest) bool {
-		return strings.TrimSuffix(other.Name, ".") == record.Name &&
-			other.Type_ == record.Type_ &&
-			slices.Equal(other.Data, record.Data)
+		return !existing[other.Id] &&
+			strings.TrimSuffix(other.Name, ".") == record.Name &&
+			other.Type_ == record.Type_
 	})
 	if !found {
-		resp.Diagnostics.AddError("Record not found in the API response", maybeCreated)
+		resp.Diagnostics.AddError("Record not found in the API response", recordMaybeCreated)
 		return
 	}
 

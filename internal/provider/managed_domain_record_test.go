@@ -2,12 +2,20 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"terraform-provider-incapdns/internal/client"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func TestSchemas(t *testing.T) {
@@ -79,5 +87,52 @@ func TestFindRecord(t *testing.T) {
 		if _, found := findRecord(zone, hasID(id)); found != want {
 			t.Errorf("id %d: got %v", id, found)
 		}
+	}
+}
+
+// an identical record exists, and the API adds a final dot to the new data
+func TestCreateFindsNewRecord(t *testing.T) {
+	ctx := context.Background()
+	old := models.ManagedDomainRecordRequest{Id: 5, Name: "www.example.com.", Type_: "CNAME", ClassType: "IN", Data: []string{"example.net"}}
+	added := models.ManagedDomainRecordRequest{Id: 6, Name: "www.example.com.", Type_: "CNAME", ClassType: "IN", Data: []string{"example.net."}}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		records := []models.ManagedDomainRecordRequest{old}
+		if r.Method == http.MethodPost {
+			records = append(records, added)
+		}
+		json.NewEncoder(w).Encode(models.ManagedDomainRecordResponseWrapper{Value: models.ManagedDomainRecordResponse{DnsRecords: records}})
+	}))
+	defer server.Close()
+
+	baseURL, _ := url.Parse(server.URL + "/dns/")
+	res := &managedDomainRecordResource{client: client.NewIncapdnsClient(client.IncapdnsCredentials{}, *baseURL)}
+
+	var schema resource.SchemaResponse
+	res.Schema(ctx, resource.SchemaRequest{}, &schema)
+	objectType := schema.Schema.Type().TerraformType(ctx)
+
+	text := func(s string) tftypes.Value { return tftypes.NewValue(tftypes.String, s) }
+	plan := tfsdk.Plan{Schema: schema.Schema, Raw: tftypes.NewValue(objectType, map[string]tftypes.Value{
+		"domain_id":  tftypes.NewValue(tftypes.Number, 1),
+		"id":         tftypes.NewValue(tftypes.Number, tftypes.UnknownValue),
+		"name":       text("www.example.com"),
+		"type":       text("CNAME"),
+		"class_type": text("IN"),
+		"data":       tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, []tftypes.Value{text("example.net")}),
+		"ttl":        tftypes.NewValue(tftypes.Number, nil),
+		"comment":    tftypes.NewValue(tftypes.String, nil),
+	})}
+
+	resp := resource.CreateResponse{State: tfsdk.State{Schema: schema.Schema, Raw: tftypes.NewValue(objectType, nil)}}
+	res.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+
+	var id int64
+	resp.State.GetAttribute(ctx, path.Root("id"), &id)
+	if id != added.Id {
+		t.Errorf("got record %d, want %d", id, added.Id)
 	}
 }
