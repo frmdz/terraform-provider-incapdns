@@ -9,6 +9,7 @@ The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. I
 # Supported functions
 
 - `data "incapdns_managed_domains"` lists the primary domains.
+- `data "incapdns_managed_domain_records"` lists the records of one domain.
 - `resource "incapdns_managed_domain"` can create, read, update, delete and import a domain.
 - `resource "incapdns_managed_domain_record"` can create, read, update, delete and import one DNS record.
 
@@ -122,7 +123,7 @@ resource "incapdns_managed_domain_record" "www" {
 }
 ~~~
 
-To manage a record that exists, import it with the domain ID and the record ID.
+To manage a record that exists, import it with the domain ID and the record ID. Get the record ID from the `incapdns_managed_domain_records` data source.
 
 ~~~bash
 terraform import incapdns_managed_domain_record.www 1234567/89012
@@ -176,7 +177,7 @@ AI helped to write these parts of the project:
 - The `tfsdk` tags on the client models and the shorter data source
 - The `managed_domain` resource and the `UpdateDomain` client method
 - The tests of those changes
-- The record resource
+- The record resource and the record data source
 - The documentation, which includes this README and [AGENTS.md](AGENTS.md)
 
 I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.

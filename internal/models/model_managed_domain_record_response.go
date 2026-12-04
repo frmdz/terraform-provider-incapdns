@@ -11,7 +11,7 @@ package models
 
 type ManagedDomainRecordResponse struct {
 	// A List of domain records
-	DnsRecords []ManagedDomainRecordRequest `json:"dnsRecords,omitempty"`
+	DnsRecords []ManagedDomainRecordRequest `json:"dnsRecords,omitempty" tfsdk:"dns_records"`
 	// A List of unsupported domain records
-	UnsupportedDnsRecords []ManagedDomainRecordRequest `json:"unsupportedDnsRecords,omitempty"`
+	UnsupportedDnsRecords []ManagedDomainRecordRequest `json:"unsupportedDnsRecords,omitempty" tfsdk:"unsupported_dns_records"`
 }

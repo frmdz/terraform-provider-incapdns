@@ -23,6 +23,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `internal/provider/managed_domains_data_source.go` | data source | yes |
 | `internal/provider/managed_domains_resource.go` | domain resource | yes |
 | `internal/provider/managed_domain_record_resource.go` | record resource | yes |
+| `internal/provider/managed_domain_records_data_source.go` | record data source | yes |
 | `internal/provider/*/*_gen.go` | HashiCorp generator output | no |
 | `code generation/` | API spec and generator config | spec and config |
 | `examples/` | Terraform config for manual testing | yes |
