@@ -43,3 +43,7 @@ provider "incapdns" {
 
 - `api_id` (String, Sensitive) An API ID created and managed in the Imperva Cloud Security Console and used for authentication.
 - `api_key` (String, Sensitive) An API key created and managed in the Imperva Cloud Security Console and used for authentication.
+
+### Optional
+
+- `base_url` (String) The URL of the API. The default is https://api.imperva.com/dns/. The provider sends your credentials to this URL. Change it only for tests.
