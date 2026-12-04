@@ -64,6 +64,8 @@ cp examples/terraform.tfvars.example examples/terraform.tfvars
 
 Git also ignores the Terraform state files.
 
+The provider stops an API call after 60 seconds.
+
 # Operation
 
 Do not run `terraform init` when you use development overrides. Terraform shows a warning about the overrides. This is correct.
