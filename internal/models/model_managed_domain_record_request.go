@@ -11,17 +11,17 @@ package models
 
 type ManagedDomainRecordRequest struct {
 	// The Record id
-	Id int64 `json:"id"`
+	Id int64 `json:"id" tfsdk:"id"`
 	// The Record name
-	Name string `json:"name"`
+	Name string `json:"name" tfsdk:"name"`
 	// The Record TTL
-	Ttl int32 `json:"ttl,omitempty"`
+	Ttl int32 `json:"ttl,omitempty" tfsdk:"ttl"`
 	// The Record type
-	Type_ string `json:"type"`
+	Type_ string `json:"type" tfsdk:"type"`
 	// The Record class
-	ClassType string `json:"classType,omitempty"`
+	ClassType string `json:"classType,omitempty" tfsdk:"class_type"`
 	// The Record data
-	Data []string `json:"data"`
+	Data []string `json:"data" tfsdk:"data"`
 	// The Record comment
-	Comment string `json:"comment,omitempty"`
+	Comment string `json:"comment,omitempty" tfsdk:"comment"`
 }
