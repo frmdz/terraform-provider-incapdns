@@ -141,6 +141,21 @@ Obey these rules:
 
 The provider sends record changes one at a time. Do not run two applies on one domain at the same time.
 
+## Record test configuration
+
+The files in `tests` are for manual tests. They are not recommended configurations.
+
+The folder `tests/records` has records of the types A, AAAA, CNAME, TXT, MX and SRV.
+
+**Warning:** An apply creates real DNS records. Use a test domain.
+
+~~~bash
+cd tests/records
+terraform apply -var-file=../../examples/terraform.tfvars -var domain_id=1234567 -var domain_name=example.com
+~~~
+
+To delete the example records, run `terraform destroy` with the same options.
+
 # Code generation
 
 Do this procedure only if the API specification changes.

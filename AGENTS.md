@@ -27,6 +27,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `internal/provider/*/*_gen.go` | HashiCorp generator output | no |
 | `code generation/` | API spec and generator config | spec and config |
 | `examples/` | Terraform config for manual testing | yes |
+| `tests/records/` | Record test config. It creates real records | yes |
 | `docs/converting-models.md` | how models become Terraform state | yes |
 
 ## Client style
