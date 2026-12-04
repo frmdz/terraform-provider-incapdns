@@ -155,20 +155,7 @@ func (r *managedDomainRecordResource) ValidateConfig(ctx context.Context, req re
 }
 
 func (r *managedDomainRecordResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-
-	client, ok := req.ProviderData.(*client.IncapdnsClient)
-	if !ok || client == nil {
-		resp.Diagnostics.AddError(
-			"Error on managedDomainRecordResource.Configure",
-			fmt.Sprintf("Expected *client.IncapdnsClient, got %T", req.ProviderData),
-		)
-		return
-	}
-
-	r.client = client
+	r.client = configureClient(req.ProviderData, &resp.Diagnostics)
 }
 
 func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

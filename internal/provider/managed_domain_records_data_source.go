@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"terraform-provider-incapdns/internal/client"
 	"terraform-provider-incapdns/internal/models"
@@ -60,20 +59,7 @@ func (d *managedDomainRecordsDataSource) Schema(ctx context.Context, req datasou
 }
 
 func (d *managedDomainRecordsDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-
-	client, ok := req.ProviderData.(*client.IncapdnsClient)
-	if !ok || client == nil {
-		resp.Diagnostics.AddError(
-			"Error on managedDomainRecordsDataSource.Configure",
-			fmt.Sprintf("Expected *client.IncapdnsClient, got %T", req.ProviderData),
-		)
-		return
-	}
-
-	d.client = client
+	d.client = configureClient(req.ProviderData, &resp.Diagnostics)
 }
 
 func (d *managedDomainRecordsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {

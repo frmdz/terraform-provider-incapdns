@@ -2,10 +2,12 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"terraform-provider-incapdns/internal/client"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -85,6 +87,23 @@ func (p *incapdnsProvider) Configure(ctx context.Context, req provider.Configure
 	// this saves the client I think
 	resp.DataSourceData = client
 	resp.ResourceData = client
+}
+
+// shared by the Configure methods of the resources and data sources
+func configureClient(providerData any, diags *diag.Diagnostics) *client.IncapdnsClient {
+	// terraform can call Configure before the provider has a client
+	if providerData == nil {
+		return nil
+	}
+
+	incapdns, ok := providerData.(*client.IncapdnsClient)
+	if !ok || incapdns == nil {
+		diags.AddError("Unexpected provider data",
+			fmt.Sprintf("Expected *client.IncapdnsClient, got %T", providerData))
+		return nil
+	}
+
+	return incapdns
 }
 
 func (p *incapdnsProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {

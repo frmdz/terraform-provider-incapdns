@@ -145,21 +145,7 @@ func (r *managedDomainsResource) ValidateConfig(ctx context.Context, req resourc
 }
 
 func (r *managedDomainsResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	// this is duplicated across all Configure, I should make this on a single function
-	if req.ProviderData == nil {
-		return
-	}
-
-	client, ok := req.ProviderData.(*client.IncapdnsClient)
-	if !ok || client == nil {
-		resp.Diagnostics.AddError(
-			"Error on managedDomainsResource.Configure",
-			fmt.Sprintf("Expected *client.IncapdnsClient, got %T", req.ProviderData),
-		)
-		return
-	}
-
-	r.client = client
+	r.client = configureClient(req.ProviderData, &resp.Diagnostics)
 }
 
 func (r *managedDomainsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

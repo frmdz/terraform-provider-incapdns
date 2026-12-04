@@ -83,6 +83,7 @@ Type_ string `json:"type,omitempty" tfsdk:"type"`
 - Write API data with the tagged client models. Refer to `saveDomain`.
 - Add all diagnostics to `resp.Diagnostics`. Do not ignore errors. Do not use `panic`.
 - If the API returns 404 in `Read`, remove the resource from state (`isNotFound`).
+- Use `configureClient` in each `Configure` method.
 - Register new resources and data sources in `provider.go`.
 
 ## Code style
