@@ -167,7 +167,7 @@ Do these tests only if the user asks.
 - The API rejects a deleted name until the deletion is complete (400). This can be more than 10 minutes.
 - The API returns `0` and `""` for TTL values and email that are not set. The resource keeps `null`.
 - The client does not send a TTL of `0` or an empty email. The resource rejects them.
-- `DoRequest` accepts only 200 and 201. Error strings start with `Status <code>`.
+- `DoRequest` accepts only 200 and 201. Other codes give a `client.APIError`.
 
 ### Records
 

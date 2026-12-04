@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"errors"
+	"terraform-provider-incapdns/internal/client"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 
@@ -31,20 +32,27 @@ func TestSchemas(t *testing.T) {
 }
 
 func TestIsMissing(t *testing.T) {
-	for message, want := range map[string]bool{
-		`Status 400: {"value":"Domain 1 does not exists under account 2"}`:   true,
-		`Status 400: {"value":"Record id 1 does not exists under domain a"}`: true,
-		`Status 404: not found`:                     true,
-		`Status 400: {"value":"Duplicated record"}`: false,
-		`Status 500: does not exists`:               false,
-	} {
-		if got := isMissing(errors.New(message)); got != want {
-			t.Errorf("%s: got %v", message, got)
+	tests := []struct {
+		status int
+		body   string
+		want   bool
+	}{
+		{400, `{"value":"Domain 1 does not exists under account 2"}`, true},
+		{400, `{"value":"Record id 1 does not exists under domain a"}`, true},
+		{404, "not found", true},
+		{400, `{"value":"Duplicated record"}`, false},
+		{500, "does not exists", false},
+	}
+
+	for _, test := range tests {
+		err := &client.APIError{StatusCode: test.status, Body: test.body}
+		if got := isMissing(err); got != test.want {
+			t.Errorf("%s: got %v", err, got)
 		}
 	}
 
-	if isMissing(nil) {
-		t.Error("nil is not missing")
+	if isMissing(nil) || isMissing(errors.New("connection refused")) {
+		t.Error("only an API answer can say that something is missing")
 	}
 }
 

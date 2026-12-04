@@ -1,11 +1,11 @@
 package client
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strings"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 )
@@ -73,7 +73,9 @@ func TestStatusError(t *testing.T) {
 	})
 
 	_, err := client.PrimaryDomainRecords.GetRecords(1)
-	if err == nil || !strings.HasPrefix(err.Error(), "Status 400") {
+	var apiError *APIError
+	if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusBadRequest ||
+		err.Error() != "Status 400: Domain 1 does not exists" {
 		t.Fatalf("got %v", err)
 	}
 }
