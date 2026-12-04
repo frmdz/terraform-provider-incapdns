@@ -10,6 +10,11 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 4. The API controls real DNS. Do not create, change or delete real data without a request.
 5. Do not print or commit credentials or Terraform state.
 6. Tell the user what you tested and what you did not test.
+7. Change only what the user asks for. A question is not a request to edit.
+8. Keep the design and the comments of the author. Ask before you replace or remove them.
+9. For new names and conventions, examine the [official provider](https://github.com/imperva/terraform-provider-incapsula) first. Imperva users know it.
+10. Keep `api_id` and `api_key` required and sensitive. Do not add environment variables for them.
+11. Before a slow test, tell the user the goal and the duration.
 
 ## Layout
 
@@ -183,6 +188,14 @@ Do these tests only if the user asks.
 ## Code generation
 
 The commands are in the README. Generation overwrites `*_gen.go`. Examine the diff.
+
+## Pull requests
+
+- Put only the requested changes in a pull request.
+- Start each branch from `origin/main`. Do not stack pull requests.
+- List each changed file in the description.
+- Compare the list with the output of `git diff --name-only origin/main...HEAD`.
+- Show the description to the user before you open the pull request.
 
 ## Commits
 
