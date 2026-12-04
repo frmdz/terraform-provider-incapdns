@@ -207,14 +207,7 @@ My first data source needed a long `domainToDataValue` function. It only supplie
 
 # AI usage
 
-AI helped to write these parts of the project:
-
-- The `tfsdk` tags on the client models and the shorter data source
-- The `managed_domain` resource and the `UpdateDomain` client method
-- The tests of those changes
-- The record resource and the record data source
-- The examples, the Go tests and the schema descriptions
-- The documentation, which includes this README and [AGENTS.md](AGENTS.md)
+AI helped to write parts of the code, the tests and the documentation.
 
 I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.
 
