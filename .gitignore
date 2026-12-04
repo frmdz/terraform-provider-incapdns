@@ -1,0 +1,7 @@
+.DS_Store
+
+# real credentials and local state
+*.tfvars
+*.tfstate
+*.tfstate.*
+examples/state.json
