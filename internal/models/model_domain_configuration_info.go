@@ -11,13 +11,13 @@ package models
 
 type DomainConfigurationInfo struct {
 	// The Domain configuration status
-	ConfigurationStatus string `json:"configurationStatus,omitempty"`
+	ConfigurationStatus string `json:"configurationStatus,omitempty" tfsdk:"configuration_status"`
 	// The last configuration status change date in milliseconds
-	LastStatusDate int64 `json:"lastStatusDate,omitempty"`
+	LastStatusDate int64 `json:"lastStatusDate,omitempty" tfsdk:"last_status_date"`
 	// The Domain last status check date in milliseconds
-	StatusCheckedAt int64 `json:"statusCheckedAt,omitempty"`
+	StatusCheckedAt int64 `json:"statusCheckedAt,omitempty" tfsdk:"status_checked_at"`
 	// A list of NS records provided by Imperva
-	ImpervaNsRecords []string `json:"impervaNsRecords,omitempty"`
+	ImpervaNsRecords []string `json:"impervaNsRecords,omitempty" tfsdk:"imperva_ns_records"`
 	// The TXT record for domain validation
-	ValidationRecord string `json:"validationRecord,omitempty"`
+	ValidationRecord string `json:"validationRecord,omitempty" tfsdk:"validation_record"`
 }

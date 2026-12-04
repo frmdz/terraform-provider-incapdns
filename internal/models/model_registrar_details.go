@@ -11,7 +11,7 @@ package models
 
 type RegistrarDetails struct {
 	// Domain registrar name
-	Registrar string `json:"registrar,omitempty"`
+	Registrar string `json:"registrar,omitempty" tfsdk:"registrar"`
 	// Domain registrar URL
-	RegistrarUrl string `json:"registrarUrl,omitempty"`
+	RegistrarUrl string `json:"registrarUrl,omitempty" tfsdk:"registrar_url"`
 }

@@ -11,27 +11,27 @@ package models
 
 type PrimaryDomainResponse struct {
 	// The Domain name
-	Name string `json:"name"`
+	Name string `json:"name" tfsdk:"name"`
 	// The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered.
-	DdosThreshold int32 `json:"ddosThreshold"`
+	DdosThreshold int32 `json:"ddosThreshold" tfsdk:"ddos_threshold"`
 	// The Domain owner email
-	OwnerEmail string `json:"ownerEmail,omitempty"`
+	OwnerEmail string `json:"ownerEmail,omitempty" tfsdk:"owner_email"`
 	// The length of time for the DNS resolver to cache a DNS response.
-	DefaultTtl int32 `json:"defaultTtl,omitempty"`
+	DefaultTtl int32 `json:"defaultTtl,omitempty" tfsdk:"default_ttl"`
 	// The length of time for the DNS resolver to cache a negative DNS response - where the information on the requested domain is unknown or does not exist.
-	MinTtl int32 `json:"minTtl,omitempty"`
+	MinTtl int32 `json:"minTtl,omitempty" tfsdk:"min_ttl"`
 	// The Domain ID
-	Id int64 `json:"id,omitempty"`
+	Id int64 `json:"id,omitempty" tfsdk:"id"`
 	// The Account ID
-	AccountId int64 `json:"accountId,omitempty"`
+	AccountId int64 `json:"accountId,omitempty" tfsdk:"account_id"`
 	// The Domain type
-	Type_ string `json:"type,omitempty"`
+	Type_ string `json:"type,omitempty" tfsdk:"type"`
 	// The Domain creation date in milliseconds
-	CreationDate int64 `json:"creationDate,omitempty"`
+	CreationDate int64 `json:"creationDate,omitempty" tfsdk:"creation_date"`
 	// The Domain last save date in milliseconds
-	LastSavedAt int64 `json:"lastSavedAt,omitempty"`
+	LastSavedAt int64 `json:"lastSavedAt,omitempty" tfsdk:"last_saved_at"`
 	// The domain configuration details
-	ConfigurationStatusDetails *DomainConfigurationInfo `json:"configurationStatusDetails,omitempty"`
+	ConfigurationStatusDetails *DomainConfigurationInfo `json:"configurationStatusDetails,omitempty" tfsdk:"configuration_status_details"`
 	// Details about the name and url of the registrar
-	RegistrarDetails *RegistrarDetails `json:"registrarDetails,omitempty"`
+	RegistrarDetails *RegistrarDetails `json:"registrarDetails,omitempty" tfsdk:"registrar_details"`
 }
