@@ -64,6 +64,8 @@ cp examples/terraform.tfvars.example examples/terraform.tfvars
 
 Git also ignores the Terraform state files.
 
+The optional `base_url` attribute changes the URL of the API. Use it only for tests. The provider sends your credentials to this URL.
+
 The provider stops an API call after 60 seconds.
 
 # Operation

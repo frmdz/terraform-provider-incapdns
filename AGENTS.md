@@ -123,16 +123,13 @@ Put the tests in `internal/client/*_test.go`. Use `httptest.NewServer` and give 
 
 ### 2. Full lifecycle with a false API
 
-The base URL is fixed in `provider.go`. Thus, use a copy of the project.
-
-1. Copy `go.mod`, `go.sum`, `main.go` and `internal/` to a temporary folder.
-2. In the copy, set the base URL to a local server, for example `http://127.0.0.1:18765/dns/`.
-3. Write a small server for `/dns/v3/domains/primary` and `/dns/v3/domains/primary/{id}`.
-4. Make the server return `{"data":[...]}`, and 404 for unknown IDs.
-5. Build the copy into a temporary `bin` folder.
-6. Make a temporary CLI configuration with `dev_overrides` for that folder.
-7. Set `TF_CLI_CONFIG_FILE` to that configuration.
-8. Run Terraform with false credentials.
+1. Write a small server for `/dns/v3/domains/primary` and `/dns/v3/domains/primary/{id}`.
+2. Make the server return `{"data":[...]}`, and 404 for unknown IDs.
+3. Build the provider into a temporary `bin` folder.
+4. Make a temporary CLI configuration with `dev_overrides` for that folder.
+5. Set `TF_CLI_CONFIG_FILE` to that configuration.
+6. In a temporary Terraform folder, set `base_url`, for example to `http://127.0.0.1:18765/dns/`.
+7. Run Terraform with false credentials.
 
 ### Test cases
 
