@@ -193,3 +193,20 @@ func (service *PrimaryDomainV3) GetDomain(domainID int64) ([]models.PrimaryDomai
 
 	return resp.Data, nil
 }
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-fullEditPrimaryDomain
+func (service *PrimaryDomainV3) UpdateDomain(domainID int64, domain models.PrimaryDomainRequest) ([]models.PrimaryDomainResponse, error) {
+
+	resp, err := DoGeneric[models.PrimaryDomainSuccessResponse](service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodPut,
+		ReqBody:    domain,
+	})
+
+	if err != nil {
+		return []models.PrimaryDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
