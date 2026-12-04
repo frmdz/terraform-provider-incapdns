@@ -1,0 +1,179 @@
+# Guide for AI assistants
+
+This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Terraform Plugin Framework. Read this file before you change the project. For the setup, refer to [README.md](README.md).
+
+## Rules
+
+1. Read `internal/client/` and `internal/provider/managed_domains_data_source.go` before you write code.
+2. Use the code that exists. If a client model is sufficient, do not declare a new struct.
+3. Show the files and changes before you commit. Do not commit or push without approval.
+4. The API controls real DNS. Do not create, change or delete real data without a request.
+5. Do not print or commit credentials or Terraform state.
+6. Tell the user what you tested and what you did not test.
+
+## Layout
+
+| Path | Contents | Edit by hand? |
+|---|---|---|
+| `main.go` | Provider entry point | yes |
+| `internal/client/client.go` | `IncapdnsClient`, `DoRequest` | yes |
+| `internal/client/services.go` | `DoGeneric` and one method per API call | yes |
+| `internal/models/` | API models from Swagger Editor | only when needed |
+| `internal/provider/provider.go` | credentials, base URL, registration | yes |
+| `internal/provider/managed_domains_data_source.go` | data source | yes |
+| `internal/provider/managed_domains_resource.go` | domain resource | yes |
+| `internal/provider/*/*_gen.go` | HashiCorp generator output | no |
+| `code generation/` | API spec and generator config | spec and config |
+| `examples/` | Terraform config for manual testing | yes |
+| `docs/converting-models.md` | how models become Terraform state | yes |
+
+## Client style
+
+Provider code calls `client.Service.Method(params)`:
+
+```go
+domains, err := d.client.PrimaryDomainV3.GetDomains()
+```
+
+If an API call is not available, add it to `services.go` in the same style. Do not build requests in the provider.
+
+```go
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-<Tag>-<operationId>
+func (service *PrimaryDomainV3) GetDomain(domainID int64) ([]models.PrimaryDomainResponse, error) {
+
+	resp, err := DoGeneric[models.PrimaryDomainSuccessResponse](service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodGet,
+	})
+
+	if err != nil {
+		return []models.PrimaryDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+```
+
+- Use `ReqBody` for a request body and `Query` for a query string.
+- Return the data without the wrapper (`resp.Data` or `resp.Value`).
+- For a new service, make a type that embeds `Service`. Add a field to `IncapdnsClient`. Set the field in `NewIncapdnsClient`.
+
+## Models
+
+Client models in Terraform state have the two tags:
+
+```go
+Type_ string `json:"type,omitempty" tfsdk:"type"`
+```
+
+- The `tfsdk` value is the name of the schema attribute.
+- Each exported field must have a `tfsdk` tag. Use `tfsdk:"-"` to exclude a field.
+- Model generation removes the tags. Add them again.
+
+## Provider style
+
+- Get the schema from the generated `*Schema` function. Change it in the `Schema` method, not in the generated file.
+- Read the plan and the state into the generated model (`types.*`). Plain Go values cannot hold unknown values.
+- Write API data with the tagged client models. Refer to `saveDomain`.
+- Add all diagnostics to `resp.Diagnostics`. Do not ignore errors. Do not use `panic`.
+- If the API returns 404 in `Read`, remove the resource from state (`isNotFound`).
+- Register new resources and data sources in `provider.go`.
+
+## Code style
+
+- Format the code with `gofmt`. Do not change the format or order of other code.
+- Keep the code short. Use the standard library and the framework before new helpers or dependencies.
+- Write short comments that give the reason. Keep the comments of the author.
+
+## Writing style
+
+Use ASD-STE100 (Simplified Technical English) for all documentation.
+
+- Write a maximum of 20 words in an instruction and 25 words in a description.
+- Give one instruction in each sentence. Use the imperative.
+- Use the active voice and simple tenses. Do not use contractions.
+- Use one word for one meaning.
+- Use a list for complex information.
+- Do not use marketing words or a casual style.
+- Do not change the text of `LICENSE`.
+- Personal notes of the author are exceptions to STE. Examples are "Background" and "AI usage" in the README. Keep the words of the author.
+
+## Build
+
+```bash
+go install .
+go vet . ./internal/client ./internal/provider ./internal/models
+```
+
+`go build ./...` fails in the generated `protected_domain` package. This is a known problem.
+
+## Tests
+
+The repository has no Go tests. Do the tests in this sequence.
+
+### 1. Client tests
+
+Put the tests in `internal/client/*_test.go`. Use `httptest.NewServer` and give its URL to `NewIncapdnsClient`. Examine the method, path, body and result. Run `go test ./internal/client`.
+
+### 2. Full lifecycle with a false API
+
+The base URL is fixed in `provider.go`. Thus, use a copy of the project.
+
+1. Copy `go.mod`, `go.sum`, `main.go` and `internal/` to a temporary folder.
+2. In the copy, set the base URL to a local server, for example `http://127.0.0.1:18765/dns/`.
+3. Write a small server for `/dns/v3/domains/primary` and `/dns/v3/domains/primary/{id}`.
+4. Make the server return `{"data":[...]}`, and 404 for unknown IDs.
+5. Build the copy into a temporary `bin` folder.
+6. Make a temporary CLI configuration with `dev_overrides` for that folder.
+7. Set `TF_CLI_CONFIG_FILE` to that configuration.
+8. Run Terraform with false credentials.
+
+### Test cases
+
+Do these cases after a change to the resource:
+
+1. Create a domain with the required attributes only.
+2. Plan again. Expect no changes.
+3. Update all optional values.
+4. Remove the optional values. Expect that the old values stay.
+5. Import the domain. Expect no changes.
+6. Delete the domain outside this state. Expect a plan that creates it.
+7. Change `name`. Expect a replacement.
+8. Replace the domain with the same name (`-replace`). Expect the "deletion process" error.
+9. Destroy the domain.
+10. Validate bad values: uppercase name, TTL `0`, empty email, number larger than `int32`. Expect errors.
+11. With the false API, return no domain after a create. Expect "The domain may exist".
+
+### 3. Real API
+
+Do these tests only if the user asks.
+
+- For a read test, run `terraform plan` in `examples/` with the data source.
+- For a change test, use a separate temporary folder. Its state must contain only the test objects.
+- For a domain that must stay, import it and set `prevent_destroy`. Read the plan before you apply it.
+- For a create and delete test, use a new random name. Destroy the domain and confirm the result with the data source.
+
+## API behavior
+
+- Send all values with `PUT`. The API kept an email that a request did not contain.
+- Names are always lowercase. Do not send uppercase letters. The record type is the only exception.
+- The API rejects a deleted name until the deletion is complete (400). This can be more than 10 minutes.
+- The API returns `0` and `""` for TTL values and email that are not set. The resource keeps `null`.
+- The client does not send a TTL of `0` or an empty email. The resource rejects them.
+- `DoRequest` accepts only 200 and 201. Error strings start with `Status <code>`.
+
+## Code generation
+
+The commands are in the README. Generation overwrites `*_gen.go`. Examine the diff.
+
+## Commits
+
+Use these prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`. Put one topic in each commit. End commits that had AI assistance with these lines:
+
+```
+AI-Assisted: true
+Co-Authored-By: <assistant name and email>
+```
+
+Do not commit `*.tfvars`, `*.tfstate*` or `examples/state.json`. The file `examples/terraform.tfvars.example` is the template. It contains no real values.

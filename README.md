@@ -1,101 +1,153 @@
+# terraform-provider-incapdns
 
+This is an unofficial Terraform provider for Imperva DNS. Imperva, Thales and HashiCorp have no connection with it.
 
+**Warning:** The provider can create, change and delete real domains. You use it at your own risk.
 
-# link
+The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. It applies only to the work of this project. The API specification, dependencies and trademarks keep the terms of their owners.
 
-https://developer.hashicorp.com/terraform/plugin/framework
-https://developer.hashicorp.com/terraform/plugin/code-generation/workflow-example
+# Supported functions
 
-# edit the your terraformrc to use the local provider
+- `data "incapdns_managed_domains"` lists the primary domains.
+- `resource "incapdns_managed_domain"` can create, read, update, delete and import a domain.
 
-~~~ HCL
+The provider does not support DNS records or protected domains (yet).
+
+# Installation (macOS)
+
+1. Install the tools and the provider:
+
+~~~bash
+brew install git go
+brew tap hashicorp/tap
+brew install hashicorp/tap/terraform
+
+git clone https://github.com/frmdz/terraform-provider-incapdns.git
+cd terraform-provider-incapdns
+go install .
+~~~
+
+Use the Go version in `go.mod` or a newer version. Go puts the binary in `$(go env GOPATH)/bin`.
+
+2. Add this block to `~/.terraformrc`. Replace the path with your path. Write the full path, because Terraform does not expand `~` or variables here.
+
+~~~hcl
 provider_installation {
-
   dev_overrides {
-      "hashicorp.com/frmdz/incapdns" = "/Users/francisco/go/bin"
+    "hashicorp.com/frmdz/incapdns" = "/Users/YOUR_USER/go/bin"
   }
-
-  # For all other providers, install them directly from their origin provider
-  # registries as normal. If you omit this, Terraform will _only_ use
-  # the dev_overrides block, and so no other providers will be available.
   direct {}
 }
-
 ~~~
 
-# generate a provider skeleton
-~~~ bash
-tfplugingen-framework scaffold provider \
-  --name incapdns \
-  --output-dir ./internal/provider
+# Credentials
+
+The `examples` folder contains these files:
+
+| File | Function |
+|---|---|
+| `variables.tf` | Declares `api_id` and `api_key` |
+| `provider.tf` | Gives the two variables to the provider |
+| `terraform.tfvars.example` | Template for your credentials |
+| `terraform.tfvars` | Contains your values. Terraform loads it automatically. Git ignores it. |
+| `main.tf` | Reads the primary domains and shows them |
+
+1. Copy the template:
+
+~~~bash
+cp examples/terraform.tfvars.example examples/terraform.tfvars
 ~~~
 
-# generate a resource skeleton
-~~~ bash
-tfplugingen-framework scaffold resource \
-  --name managed_domains \
-  --output-dir ./internal/provider
-~~~
+2. Write your Imperva API ID and API key in `examples/terraform.tfvars`.
 
-# generate the models and schemas
-~~~ bash
-tfplugingen-openapi generate \
-    --config ./generator_config.yml \
-    --output ./provider_code_spec.json \
-    ./dns-protection-api.yaml
-    
-tfplugingen-framework generate all \
-    --input provider_code_spec.json \
-    --output internal/provider
-~~~
+Git also ignores the Terraform state files.
 
-# build
-~~~ bash
-go build -o ~/go/bin/terraform-provider-incapdns
-~~~
+# Operation
 
+Do not run `terraform init` when you use development overrides. Terraform shows a warning about the overrides. This is correct.
 
-# run
-
-within the `examples` folder
-
-~~~ bash
-terraform init
+~~~bash
+cd examples
 terraform plan
-terraform apply
 ~~~
 
-```
-Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+The example only reads data. If you change the Go code, run `go install .` again.
 
-Outputs:
+# Domain management
 
-test = {
-  "data" = tolist([
-    {
-      "account_id" = <REDACTED>
-      "configuration_status_details" = {
-        "configuration_status" = "DONE"
-        "imperva_ns_records" = tolist([
-          "ns1.a0.impervasecuredns.net",
-          "ns1.a1.impervasecuredns.net",
-          "ns1.a2.impervasecuredns.net",
-        ])
-        "last_status_date" = 1775684435000
-        "status_checked_at" = 1784004290000
-        "validation_record" = "935cc05fe0a6ef23fde90babd6b51fe6b6786678"
-      }
-      "creation_date" = 1775683878000
-      "ddos_threshold" = 50
-      "default_ttl" = 60
-      "id" = <REDACTED>
-      "last_saved_at" = 1783978974000
-      "min_ttl" = 60
-      "name" = "franzone.space"
-      "owner_email" = "contact@franzone.com"
-      "registrar_details" = null /* object */
-      "type" = "Primary"
-    },
-  ])
+~~~hcl
+resource "incapdns_managed_domain" "example" {
+  name           = "example.com"
+  ddos_threshold = 500
+
+  # optional
+  default_ttl = 3600
+  min_ttl     = 3600
+  owner_email = "me@example.com"
 }
-```
+~~~
+
+To manage a domain that exists, import it. Get the ID from the data source output.
+
+~~~bash
+terraform import incapdns_managed_domain.example 1234567
+~~~
+
+To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
+
+Obey these precautions:
+
+- Write `name` in lowercase. The provider rejects other names.
+- If you change `name`, Terraform deletes the domain and creates a new one.
+- Imperva rejects a deleted name until the deletion is complete. This can be more than 10 minutes.
+- `-replace` deletes the domain, then fails to create the same name. Apply again later.
+- If you do not set the TTL values or the email, the resource shows `null`.
+- Do not write `0` for a TTL value or `""` for `owner_email`. The provider rejects them. Remove the line instead.
+
+# Code generation
+
+Do this procedure only if the API specification changes.
+
+**Caution:** This procedure overwrites the `*_gen.go` files. Examine `git diff` after the procedure.
+
+~~~bash
+go install github.com/hashicorp/terraform-plugin-codegen-openapi/cmd/tfplugingen-openapi@latest
+go install github.com/hashicorp/terraform-plugin-codegen-framework/cmd/tfplugingen-framework@latest
+export PATH="$PATH:$(go env GOPATH)/bin"
+
+cd "code generation"
+tfplugingen-openapi generate --config generator_config.yml --output provider_code_spec.json dns-protection-api.yaml
+tfplugingen-framework generate all --input provider_code_spec.json --output ../internal/provider
+~~~
+
+Swagger Editor generates the models in `internal/models` ([Swagger Editor](https://editor.swagger.io/)). If you generate them again, add the `tfsdk` tags again. Refer to the [models README](internal/models/README.md).
+
+# Known problems
+
+- `go build ./...` fails in the generated `protected_domain` package. `go install .` operates correctly.
+- The repository has no Go tests.
+
+# Background
+
+When I debugged the official Incapsula provider, it was hard to find which API it called. Thus, each call in this client is a method on a service. An example is `client.PrimaryDomainV3.GetDomains()`.
+
+My first data source needed a long `domainToDataValue` function. It only supplied data to the types from the HashiCorp generator. I did not think that Go code must look so much like Java. I found no documentation for a better method, so I asked an AI. The answer was to add `tfsdk` tags to the client models.
+
+# AI usage
+
+AI helped to write these parts of the project:
+
+- The `tfsdk` tags on the client models and the shorter data source
+- The `managed_domain` resource and the `UpdateDomain` client method
+- The tests of those changes
+- The documentation, which includes this README and [AGENTS.md](AGENTS.md)
+
+I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.
+
+All mistakes in this project are my responsibility, which includes mistakes in AI code. This does not change the [license](LICENSE). There is no warranty and no liability.
+
+# Links
+
+- [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework)
+- [Code generation example](https://developer.hashicorp.com/terraform/plugin/code-generation/workflow-example)
+- [Model conversion in this project](docs/converting-models.md)
