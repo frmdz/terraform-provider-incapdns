@@ -6,6 +6,7 @@ import (
 	"terraform-provider-incapdns/internal/client"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,6 +18,8 @@ var _ provider.Provider = (*incapdnsProvider)(nil)
 
 type incapdnsProvider struct {
 }
+
+const defaultBaseURL = "https://api.imperva.com/dns/"
 
 func New() func() provider.Provider {
 	return func() provider.Provider {
@@ -43,13 +46,19 @@ func (p *incapdnsProvider) Schema(ctx context.Context, req provider.SchemaReques
 				Required:    true,
 				Sensitive:   true,
 			},
+			"base_url": schema.StringAttribute{
+				Description: "The URL of the API. The default is " + defaultBaseURL + ". " +
+					"The provider sends your credentials to this URL. Change it only for tests.",
+				Optional: true,
+			},
 		},
 	}
 }
 
 type incapdnsProviderModel struct {
-	APIID  types.String `tfsdk:"api_id"`
-	APIKey types.String `tfsdk:"api_key"`
+	APIID   types.String `tfsdk:"api_id"`
+	APIKey  types.String `tfsdk:"api_key"`
+	BaseURL types.String `tfsdk:"base_url"`
 }
 
 func (p *incapdnsProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
@@ -68,15 +77,16 @@ func (p *incapdnsProvider) Configure(ctx context.Context, req provider.Configure
 		APIKey: config.APIKey.ValueString(),
 	}
 
-	// TODO: should I allow the user to set a base path?
-	// perhaps I only need to add a way to set the base path for debugging
-	baseUrl, err := url.Parse("https://api.imperva.com/dns/")
+	// only a null value gets the default. An unknown or empty value is "" and fails
+	address := defaultBaseURL
+	if !config.BaseURL.IsNull() {
+		address = config.BaseURL.ValueString()
+	}
 
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"error on the url parse thing",
-			err.Error(),
-		)
+	baseUrl, err := url.Parse(address)
+	if err != nil || (baseUrl.Scheme != "http" && baseUrl.Scheme != "https") || baseUrl.Host == "" {
+		resp.Diagnostics.AddAttributeError(path.Root("base_url"), "Invalid base URL",
+			"Use a full URL, for example "+defaultBaseURL)
 		return
 	}
 
