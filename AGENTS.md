@@ -112,7 +112,7 @@ go vet . ./internal/client ./internal/provider ./internal/models
 
 ## Tests
 
-The repository has no Go tests. Do the tests in this sequence.
+Run `go test ./internal/client ./internal/provider`. These tests do not run Terraform. Do the tests in this sequence.
 
 ### 1. Client tests
 

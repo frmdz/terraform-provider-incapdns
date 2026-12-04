@@ -162,7 +162,7 @@ Swagger Editor generates the models in `internal/models` ([Swagger Editor](https
 # Known problems
 
 - `go build ./...` fails in the generated `protected_domain` package. `go install .` operates correctly.
-- The repository has no Go tests.
+- The Go tests do not include the full Terraform lifecycle.
 
 # Background
 
@@ -178,6 +178,7 @@ AI helped to write these parts of the project:
 - The `managed_domain` resource and the `UpdateDomain` client method
 - The tests of those changes
 - The record resource and the record data source
+- The Go tests
 - The documentation, which includes this README and [AGENTS.md](AGENTS.md)
 
 I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.
