@@ -22,6 +22,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `internal/provider/provider.go` | credentials, base URL, registration | yes |
 | `internal/provider/managed_domains_data_source.go` | data source | yes |
 | `internal/provider/managed_domains_resource.go` | domain resource | yes |
+| `internal/provider/managed_domain_record_resource.go` | record resource | yes |
 | `internal/provider/*/*_gen.go` | HashiCorp generator output | no |
 | `code generation/` | API spec and generator config | spec and config |
 | `examples/` | Terraform config for manual testing | yes |
@@ -162,6 +163,18 @@ Do these tests only if the user asks.
 - The API returns `0` and `""` for TTL values and email that are not set. The resource keeps `null`.
 - The client does not send a TTL of `0` or an empty email. The resource rejects them.
 - `DoRequest` accepts only 200 and 201. Error strings start with `Status <code>`.
+
+### Records
+
+- Send `classType`. Without it, the API returns 500.
+- Send the full record name. The API changes it to lowercase and adds a final dot.
+- Send writes one at a time. The API returned 500 for most concurrent adds.
+- `data` holds the parts of one value. Two IP addresses need two records.
+- For NS, the API joins two items with `;` into one item. The provider rejects two items.
+- `POST`, `PUT` and `DELETE` return all records of the domain.
+- `PUT` replaces the records that you send, by `id`. It removes an omitted TTL or comment.
+- A missing domain or record gives 400 with `does not exists`, not 404.
+- The security service of Imperva can reject a request (403).
 
 ## Code generation
 

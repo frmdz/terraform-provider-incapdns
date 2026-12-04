@@ -96,5 +96,6 @@ func (p *incapdnsProvider) DataSources(ctx context.Context) []func() datasource.
 func (p *incapdnsProvider) Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewManagedDomainsResource,
+		NewManagedDomainRecordResource,
 	}
 }

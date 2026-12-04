@@ -10,8 +10,9 @@ The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. I
 
 - `data "incapdns_managed_domains"` lists the primary domains.
 - `resource "incapdns_managed_domain"` can create, read, update, delete and import a domain.
+- `resource "incapdns_managed_domain_record"` can create, read, update, delete and import one DNS record.
 
-The provider does not support DNS records or protected domains (yet).
+The provider does not support protected domains (yet).
 
 # Installation (macOS)
 
@@ -104,6 +105,41 @@ Obey these precautions:
 - If you do not set the TTL values or the email, the resource shows `null`.
 - Do not write `0` for a TTL value or `""` for `owner_email`. The provider rejects them. Remove the line instead.
 
+# Record management
+
+Each resource is one record. The provider does not change the other records of the domain.
+
+~~~hcl
+resource "incapdns_managed_domain_record" "www" {
+  domain_id = incapdns_managed_domain.example.domainid
+  name      = "www.example.com"
+  type      = "A"
+  data      = ["192.0.2.1"]
+
+  # optional
+  ttl     = 3600
+  comment = "web server"
+}
+~~~
+
+To manage a record that exists, import it with the domain ID and the record ID.
+
+~~~bash
+terraform import incapdns_managed_domain_record.www 1234567/89012
+~~~
+
+Obey these rules:
+
+- Write the full name in lowercase, without the final dot.
+- Write `type` in uppercase.
+- Make one resource for each value. For example, two IP addresses need two resources.
+- For MX and SRV, write each part as one item: `data = ["10", "mail.example.com"]`.
+- The provider examines the number of items for A, AAAA, CNAME, TXT, NS, PTR, MX and SRV.
+- Do not write `id`. The API sets it.
+- If you remove `ttl` or `comment`, the provider removes the value from the record.
+
+The provider sends record changes one at a time. Do not run two applies on one domain at the same time.
+
 # Code generation
 
 Do this procedure only if the API specification changes.
@@ -140,6 +176,7 @@ AI helped to write these parts of the project:
 - The `tfsdk` tags on the client models and the shorter data source
 - The `managed_domain` resource and the `UpdateDomain` client method
 - The tests of those changes
+- The record resource
 - The documentation, which includes this README and [AGENTS.md](AGENTS.md)
 
 I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.
