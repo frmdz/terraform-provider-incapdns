@@ -32,14 +32,14 @@ func TestRecordCalls(t *testing.T) {
 		method, query, body string
 		call                func(*PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error)
 	}{
-		{http.MethodGet, "", "null", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) { return s.GetRecords(1) }},
+		{http.MethodGet, "", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) { return s.GetRecords(1) }},
 		{http.MethodPost, "", body, func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
 			return s.AddRecords(1, record)
 		}},
 		{http.MethodPut, "", body, func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
 			return s.EditRecords(1, record)
 		}},
-		{http.MethodDelete, "record-ids=7&record-ids=8", "null", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
+		{http.MethodDelete, "record-ids=7&record-ids=8", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
 			return s.DeleteRecords(1, []int64{7, 8})
 		}},
 	}

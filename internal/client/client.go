@@ -102,9 +102,13 @@ func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *Incapd
 func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 
 	//turn the request body from bytes to json
-	reqBody, err := json.Marshal(config.ReqBody)
-	if err != nil {
-		return []byte{}, err
+	var reqBody io.Reader
+	if config.ReqBody != nil {
+		encoded, err := json.Marshal(config.ReqBody)
+		if err != nil {
+			return []byte{}, err
+		}
+		reqBody = bytes.NewReader(encoded)
 	}
 
 	//prepare the url and query string
@@ -115,7 +119,7 @@ func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 	}
 
 	//creates the request object
-	req, err := http.NewRequest(config.HTTPMethod, url.String(), bytes.NewReader(reqBody))
+	req, err := http.NewRequest(config.HTTPMethod, url.String(), reqBody)
 	if err != nil {
 		return []byte{}, err
 	}
