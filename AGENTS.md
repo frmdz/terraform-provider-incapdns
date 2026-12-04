@@ -29,6 +29,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `examples/` | Terraform config for manual testing | yes |
 | `tests/records/` | Record test config. It creates real records | yes |
 | `docs/converting-models.md` | how models become Terraform state | yes |
+| `examples/provider/`, `examples/resources/`, `examples/data-sources/` | examples for the reference pages | yes |
 
 ## Client style
 

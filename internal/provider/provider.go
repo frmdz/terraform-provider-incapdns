@@ -30,14 +30,18 @@ func New() func() provider.Provider {
 //	}
 func (p *incapdnsProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "Unofficial provider for Imperva DNS. Manage your configuration for the Imperva DNS Protection service. " +
+			"For full feature documentation, see [DNS Protection](https://docs.imperva.com/bundle/cloud-application-security/page/dns-overview.htm).",
 		Attributes: map[string]schema.Attribute{
 			"api_id": schema.StringAttribute{
-				Required:  true,
-				Sensitive: true,
+				Description: "An API ID created and managed in the Imperva Cloud Security Console and used for authentication.",
+				Required:    true,
+				Sensitive:   true,
 			},
 			"api_key": schema.StringAttribute{
-				Required:  true,
-				Sensitive: true,
+				Description: "An API key created and managed in the Imperva Cloud Security Console and used for authentication.",
+				Required:    true,
+				Sensitive:   true,
 			},
 		},
 	}
