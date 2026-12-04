@@ -189,7 +189,9 @@ func (r *managedDomainsResource) Create(ctx context.Context, req resource.Create
 	}
 
 	if len(domains) != 1 {
-		resp.Diagnostics.AddWarning("The domain may exist", maybeCreated)
+		resp.Diagnostics.AddError("The domain may exist",
+			fmt.Sprintf("Expected 1 domain, got %d.\n\n%s", len(domains), maybeCreated))
+		return
 	}
 
 	resp.Diagnostics.Append(saveDomain(ctx, &resp.State, data, domains)...)

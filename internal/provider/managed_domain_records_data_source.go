@@ -79,6 +79,11 @@ func (d *managedDomainRecordsDataSource) Configure(ctx context.Context, req data
 func (d *managedDomainRecordsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var state managedDomainRecordsState
 
+	if d.client == nil {
+		resp.Diagnostics.AddError("managedDomainRecordsDataSource", "Client is nil")
+		return
+	}
+
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("domain_id"), &state.DomainID)...)
 	if resp.Diagnostics.HasError() {
 		return
