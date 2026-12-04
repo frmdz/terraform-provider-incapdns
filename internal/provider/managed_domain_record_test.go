@@ -136,3 +136,28 @@ func TestCreateFindsNewRecord(t *testing.T) {
 		t.Errorf("got record %d, want %d", id, added.Id)
 	}
 }
+
+func TestDomainNameValidation(t *testing.T) {
+	ctx := context.Background()
+	res := &managedDomainsResource{}
+
+	var schema resource.SchemaResponse
+	res.Schema(ctx, resource.SchemaRequest{}, &schema)
+	objectType := schema.Schema.Type().TerraformType(ctx).(tftypes.Object)
+
+	for name, valid := range map[string]bool{"example.com": true, "example.com.": false, "Example.com": false} {
+		values := map[string]tftypes.Value{}
+		for key, attributeType := range objectType.AttributeTypes {
+			values[key] = tftypes.NewValue(attributeType, nil)
+		}
+		values["name"] = tftypes.NewValue(tftypes.String, name)
+
+		var resp resource.ValidateConfigResponse
+		res.ValidateConfig(ctx, resource.ValidateConfigRequest{
+			Config: tfsdk.Config{Schema: schema.Schema, Raw: tftypes.NewValue(objectType, values)},
+		}, &resp)
+		if resp.Diagnostics.HasError() == valid {
+			t.Errorf("%s: %v", name, resp.Diagnostics)
+		}
+	}
+}

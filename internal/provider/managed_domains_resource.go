@@ -142,6 +142,12 @@ func (r *managedDomainsResource) ValidateConfig(ctx context.Context, req resourc
 		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid domain name",
 			fmt.Sprintf("Write the name in lowercase: %q", strings.ToLower(name.ValueString())))
 	}
+
+	// the record resource rejects the final dot too
+	if strings.HasSuffix(name.ValueString(), ".") {
+		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid domain name",
+			"Write the name without the final dot.")
+	}
 }
 
 func (r *managedDomainsResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
