@@ -61,7 +61,7 @@ func (d *managedDomainsDataSource) Configure(ctx context.Context, req datasource
 	if !ok || client == nil {
 		resp.Diagnostics.AddError(
 			"Error on managedDomainsDataSource.Configure",
-			fmt.Sprintf("Expected *client.IncapdnsClient, got %T, client %T", req.ProviderData, client),
+			fmt.Sprintf("Expected *client.IncapdnsClient, got %T", req.ProviderData),
 		)
 		return
 	}

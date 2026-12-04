@@ -142,6 +142,12 @@ func (r *managedDomainsResource) ValidateConfig(ctx context.Context, req resourc
 		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid domain name",
 			fmt.Sprintf("Write the name in lowercase: %q", strings.ToLower(name.ValueString())))
 	}
+
+	// the record resource rejects the final dot too
+	if strings.HasSuffix(name.ValueString(), ".") {
+		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid domain name",
+			"Write the name without the final dot.")
+	}
 }
 
 func (r *managedDomainsResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -183,7 +189,9 @@ func (r *managedDomainsResource) Create(ctx context.Context, req resource.Create
 	}
 
 	if len(domains) != 1 {
-		resp.Diagnostics.AddWarning("The domain may exist", maybeCreated)
+		resp.Diagnostics.AddError("The domain may exist",
+			fmt.Sprintf("Expected 1 domain, got %d.\n\n%s", len(domains), maybeCreated))
+		return
 	}
 
 	resp.Diagnostics.Append(saveDomain(ctx, &resp.State, data, domains)...)
