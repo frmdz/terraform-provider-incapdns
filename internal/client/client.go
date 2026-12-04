@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 type Config struct {
@@ -32,6 +33,9 @@ type APIError struct {
 func (e *APIError) Error() string {
 	return fmt.Sprintf("Status %d: %s", e.StatusCode, e.Body)
 }
+
+// without a limit, a call that gets no answer would block terraform
+const requestTimeout = 60 * time.Second
 
 type IncapdnsClient struct {
 	httpClient  *http.Client
@@ -64,7 +68,7 @@ type IncapdnsClient struct {
 func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *IncapdnsClient {
 
 	client := &IncapdnsClient{
-		httpClient:  &http.Client{},
+		httpClient:  &http.Client{Timeout: requestTimeout},
 		credentials: &credentials,
 		baseURL:     baseURL,
 		headers: map[string]string{
