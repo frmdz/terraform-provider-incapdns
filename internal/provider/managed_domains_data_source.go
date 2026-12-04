@@ -8,6 +8,7 @@ import (
 	"terraform-provider-incapdns/internal/provider/datasource_managed_domains"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 )
 
 // needs to implement the configure method to be able to reuse the client
@@ -29,7 +30,25 @@ func (d *managedDomainsDataSource) Metadata(ctx context.Context, req datasource.
 }
 
 func (d *managedDomainsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = datasource_managed_domains.ManagedDomainsDataSourceSchema(ctx)
+	s := datasource_managed_domains.ManagedDomainsDataSourceSchema(ctx)
+	s.MarkdownDescription = "Retrieve details of all primary domains for a given account. API operation: " +
+		"[Retrieve all primary domain details](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-getAllPrimaryDomains)."
+
+	data := s.Attributes["data"].(schema.ListNestedAttribute)
+	data.Description = "The primary domains."
+
+	// the generator drops the enum values of the API specification
+	fields := data.NestedObject.Attributes
+	domainType := fields["type"].(schema.StringAttribute)
+	domainType.MarkdownDescription += ". Possible values: Protected, Primary, Secondary."
+	fields["type"] = domainType
+	status := fields["configuration_status_details"].(schema.SingleNestedAttribute).Attributes
+	configurationStatus := status["configuration_status"].(schema.StringAttribute)
+	configurationStatus.MarkdownDescription += ". Possible values: DS_VALIDATION_REQUIRED, DNSSEC_VALIDATION_REQUIRED, VALIDATION_REQUIRED, NS_VALIDATION_REQUIRED, DONE."
+	status["configuration_status"] = configurationStatus
+	s.Attributes["data"] = data
+
+	resp.Schema = s
 }
 
 func (d *managedDomainsDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {

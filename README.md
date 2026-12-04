@@ -156,6 +156,22 @@ terraform apply -var-file=../../examples/terraform.tfvars -var domain_id=1234567
 
 To delete the example records, run `terraform destroy` with the same options.
 
+# Examples and reference documentation
+
+These folders have one example for each part of the provider:
+
+- `examples/provider`
+- `examples/resources`
+- `examples/data-sources`
+
+`tfplugindocs` makes the reference pages in `docs` from the schema and these examples. Run it from the root folder:
+
+~~~bash
+go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest generate --provider-name incapdns
+~~~
+
+After the command, examine `git status`. Make sure that `docs/converting-models.md` stays.
+
 # Code generation
 
 Do this procedure only if the API specification changes.
@@ -193,7 +209,7 @@ AI helped to write these parts of the project:
 - The `managed_domain` resource and the `UpdateDomain` client method
 - The tests of those changes
 - The record resource and the record data source
-- The Go tests
+- The examples, the Go tests and the schema descriptions
 - The documentation, which includes this README and [AGENTS.md](AGENTS.md)
 
 I wrote the client and the base of the provider, and I made the design decisions. AI wrote much of the other work, and I reviewed it. Commits with AI assistance have the line `AI-Assisted: true`.

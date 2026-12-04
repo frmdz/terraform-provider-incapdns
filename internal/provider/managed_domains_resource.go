@@ -48,6 +48,25 @@ func (r *managedDomainsResource) Schema(ctx context.Context, req resource.Schema
 	s := resource_managed_domain.ManagedDomainResourceSchema(ctx)
 
 	// adjustments the generator doesn't make, done here so regenerating keeps them
+	s.MarkdownDescription = "Primary (managed) domain. API operations: " +
+		"[Add new primary domain](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-addPrimaryDomain), " +
+		"[Retrieve primary domain details](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-getPrimaryDomain), " +
+		"[Fully update primary domain](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-fullEditPrimaryDomain), " +
+		"[Delete primary domain](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-deletePrimaryDomain)."
+
+	domainData := s.Attributes["data"].(schema.ListNestedAttribute)
+	domainData.Description = "The domain as the API returns it."
+
+	// the generator drops the enum values of the API specification
+	fields := domainData.NestedObject.Attributes
+	domainType := fields["type"].(schema.StringAttribute)
+	domainType.MarkdownDescription += ". Possible values: Protected, Primary, Secondary."
+	fields["type"] = domainType
+	status := fields["configuration_status_details"].(schema.SingleNestedAttribute).Attributes
+	configurationStatus := status["configuration_status"].(schema.StringAttribute)
+	configurationStatus.MarkdownDescription += ". Possible values: DS_VALIDATION_REQUIRED, DNSSEC_VALIDATION_REQUIRED, VALIDATION_REQUIRED, NS_VALIDATION_REQUIRED, DONE."
+	status["configuration_status"] = configurationStatus
+	s.Attributes["data"] = domainData
 
 	// the ID is assigned by the API and never changes
 	s.Attributes["domainid"] = schema.Int64Attribute{
