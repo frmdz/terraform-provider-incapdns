@@ -2,6 +2,7 @@ package client
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -103,7 +104,7 @@ func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *Incapd
 	return client
 }
 
-func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
+func (client *IncapdnsClient) DoRequest(ctx context.Context, config Config) ([]byte, error) {
 
 	//turn the request body from bytes to json, no body if there is nothing to send
 	var reqBody io.Reader
@@ -123,7 +124,7 @@ func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 	}
 
 	//creates the request object
-	req, err := http.NewRequest(config.HTTPMethod, url.String(), reqBody)
+	req, err := http.NewRequestWithContext(ctx, config.HTTPMethod, url.String(), reqBody)
 	if err != nil {
 		return []byte{}, err
 	}

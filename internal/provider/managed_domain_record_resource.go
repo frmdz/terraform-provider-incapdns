@@ -188,7 +188,7 @@ func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.C
 	defer recordWrites.Unlock()
 
 	// the IDs before the write tell the new record apart from an identical old one
-	before, err := r.client.PrimaryDomainRecords.GetRecords(data.DomainID.ValueInt64())
+	before, err := r.client.PrimaryDomainRecords.GetRecords(ctx, data.DomainID.ValueInt64())
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading records", err.Error())
 		return
@@ -198,7 +198,7 @@ func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.C
 		existing[other.Id] = true
 	}
 
-	zone, err := r.client.PrimaryDomainRecords.AddRecords(data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
+	zone, err := r.client.PrimaryDomainRecords.AddRecords(ctx, data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
@@ -232,7 +232,7 @@ func (r *managedDomainRecordResource) Read(ctx context.Context, req resource.Rea
 		return
 	}
 
-	zone, err := r.client.PrimaryDomainRecords.GetRecords(data.DomainID.ValueInt64())
+	zone, err := r.client.PrimaryDomainRecords.GetRecords(ctx, data.DomainID.ValueInt64())
 	if isMissing(err) {
 		// the domain is gone, and its records with it
 		resp.State.RemoveResource(ctx)
@@ -267,7 +267,7 @@ func (r *managedDomainRecordResource) Update(ctx context.Context, req resource.U
 	defer recordWrites.Unlock()
 
 	// PUT replaces the records in the list and leaves the others alone
-	zone, err := r.client.PrimaryDomainRecords.EditRecords(data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
+	zone, err := r.client.PrimaryDomainRecords.EditRecords(ctx, data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating record", err.Error())
 		return
@@ -294,7 +294,7 @@ func (r *managedDomainRecordResource) Delete(ctx context.Context, req resource.D
 	recordWrites.Lock()
 	defer recordWrites.Unlock()
 
-	_, err := r.client.PrimaryDomainRecords.DeleteRecords(data.DomainID.ValueInt64(), []int64{data.ID.ValueInt64()})
+	_, err := r.client.PrimaryDomainRecords.DeleteRecords(ctx, data.DomainID.ValueInt64(), []int64{data.ID.ValueInt64()})
 	if err != nil && !isMissing(err) {
 		resp.Diagnostics.AddError("Error deleting record", err.Error())
 	}

@@ -89,7 +89,7 @@ func (d *managedDomainRecordsDataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 
-	zone, err := d.client.PrimaryDomainRecords.GetRecords(state.DomainID.ValueInt64())
+	zone, err := d.client.PrimaryDomainRecords.GetRecords(ctx, state.DomainID.ValueInt64())
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading records", err.Error())
 		return

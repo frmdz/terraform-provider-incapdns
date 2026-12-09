@@ -42,16 +42,16 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 Provider code calls `client.Service.Method(params)`:
 
 ```go
-domains, err := d.client.PrimaryDomainV3.GetDomains()
+domains, err := d.client.PrimaryDomainV3.GetDomains(ctx)
 ```
 
 If an API call is not available, add it to `services.go` in the same style. Do not build requests in the provider.
 
 ```go
 // https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-<Tag>-<operationId>
-func (service *PrimaryDomainV3) GetDomain(domainID int64) ([]models.PrimaryDomainResponse, error) {
+func (service *PrimaryDomainV3) GetDomain(ctx context.Context, domainID int64) ([]models.PrimaryDomainResponse, error) {
 
-	resp, err := DoGeneric[models.PrimaryDomainSuccessResponse](service.Client, Config{
+	resp, err := DoGeneric[models.PrimaryDomainSuccessResponse](ctx, service.Client, Config{
 		BasePath:   service.BasePath,
 		Path:       fmt.Sprintf("%d", domainID),
 		HTTPMethod: http.MethodGet,

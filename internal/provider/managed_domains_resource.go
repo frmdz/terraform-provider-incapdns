@@ -179,7 +179,7 @@ func (r *managedDomainsResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.AddDomain(toDomainRequest(data))
+	domains, err := r.client.PrimaryDomainV3.AddDomain(ctx, toDomainRequest(data))
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
@@ -208,7 +208,7 @@ func (r *managedDomainsResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.GetDomain(data.Domainid.ValueInt64())
+	domains, err := r.client.PrimaryDomainV3.GetDomain(ctx, data.Domainid.ValueInt64())
 	if isNotFound(err) {
 		// removed outside terraform, the next plan will create it again
 		resp.State.RemoveResource(ctx)
@@ -231,7 +231,7 @@ func (r *managedDomainsResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.UpdateDomain(data.Domainid.ValueInt64(), toDomainRequest(data))
+	domains, err := r.client.PrimaryDomainV3.UpdateDomain(ctx, data.Domainid.ValueInt64(), toDomainRequest(data))
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating domain", err.Error())
 		return
@@ -249,7 +249,7 @@ func (r *managedDomainsResource) Delete(ctx context.Context, req resource.Delete
 		return
 	}
 
-	_, err := r.client.PrimaryDomainV3.DeleteDomain(data.Domainid.ValueInt64())
+	_, err := r.client.PrimaryDomainV3.DeleteDomain(ctx, data.Domainid.ValueInt64())
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting domain", err.Error())
 	}
