@@ -11,9 +11,9 @@ package models
 
 type RecordValidationResponse struct {
 	// Indicates whether the record for validation was found in the DNS Protection service
-	HasFound bool `json:"hasFound,omitempty"`
+	HasFound bool `json:"hasFound,omitempty" tfsdk:"has_found"`
 	// Informative message about the validation record
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" tfsdk:"message"`
 	// Record name to is found indication map
-	RecordValidationMap map[string]bool `json:"recordValidationMap,omitempty"`
+	RecordValidationMap map[string]bool `json:"recordValidationMap,omitempty" tfsdk:"record_validation_map"`
 }
