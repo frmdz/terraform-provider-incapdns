@@ -80,3 +80,18 @@ func TestStatusError(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestGetProtectedDomains(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		sent, _ := io.ReadAll(r.Body)
+		if r.Method != http.MethodGet || r.URL.Path != "/dns/v3/domains/protected" || r.URL.RawQuery != "" || len(sent) != 0 {
+			t.Errorf("got %s %s?%s %s", r.Method, r.URL.Path, r.URL.RawQuery, sent)
+		}
+		io.WriteString(w, `{"data":[{"id":7,"name":"example.com","adaptiveThresholdDto":{"sensitivityLevel":null}}]}`)
+	})
+
+	domains, err := client.ProtectedDomainV3.GetDomains(t.Context())
+	if err != nil || len(domains) != 1 || domains[0].Id != 7 || domains[0].AdaptiveThreshold == nil {
+		t.Fatalf("got %+v, %v", domains, err)
+	}
+}
