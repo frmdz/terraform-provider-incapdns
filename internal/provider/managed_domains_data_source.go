@@ -80,7 +80,7 @@ func (d *managedDomainsDataSource) Read(ctx context.Context, req datasource.Read
 	}
 
 	// Read API call logic
-	domains, err := d.client.PrimaryDomainV3.GetDomains()
+	domains, err := d.client.PrimaryDomainV3.GetDomains(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error while getting PrimaryDomainV3.GetDomains()",

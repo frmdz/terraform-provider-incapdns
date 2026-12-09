@@ -1,11 +1,11 @@
 package client
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strings"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 )
@@ -32,15 +32,17 @@ func TestRecordCalls(t *testing.T) {
 		method, query, body string
 		call                func(*PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error)
 	}{
-		{http.MethodGet, "", "null", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) { return s.GetRecords(1) }},
+		{http.MethodGet, "", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
+			return s.GetRecords(t.Context(), 1)
+		}},
 		{http.MethodPost, "", body, func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
-			return s.AddRecords(1, record)
+			return s.AddRecords(t.Context(), 1, record)
 		}},
 		{http.MethodPut, "", body, func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
-			return s.EditRecords(1, record)
+			return s.EditRecords(t.Context(), 1, record)
 		}},
-		{http.MethodDelete, "record-ids=7&record-ids=8", "null", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
-			return s.DeleteRecords(1, []int64{7, 8})
+		{http.MethodDelete, "record-ids=7&record-ids=8", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
+			return s.DeleteRecords(t.Context(), 1, []int64{7, 8})
 		}},
 	}
 
@@ -72,8 +74,9 @@ func TestStatusError(t *testing.T) {
 		io.WriteString(w, "Domain 1 does not exists")
 	})
 
-	_, err := client.PrimaryDomainRecords.GetRecords(1)
-	if err == nil || !strings.HasPrefix(err.Error(), "Status 400") {
+	_, err := client.PrimaryDomainRecords.GetRecords(t.Context(), 1)
+	var apiError *APIError
+	if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusBadRequest {
 		t.Fatalf("got %v", err)
 	}
 }

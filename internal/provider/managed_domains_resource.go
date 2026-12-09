@@ -2,8 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
+	"net/http"
 	"strconv"
 	"strings"
 	"terraform-provider-incapdns/internal/client"
@@ -177,11 +179,11 @@ func (r *managedDomainsResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.AddDomain(toDomainRequest(data))
+	domains, err := r.client.PrimaryDomainV3.AddDomain(ctx, toDomainRequest(data))
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
-		if !strings.HasPrefix(detail, "Status 4") {
+		if status := statusCode(err); status < 400 || status > 499 {
 			detail += "\n\n" + maybeCreated
 		}
 		resp.Diagnostics.AddError("Error creating domain", detail)
@@ -206,7 +208,7 @@ func (r *managedDomainsResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.GetDomain(data.Domainid.ValueInt64())
+	domains, err := r.client.PrimaryDomainV3.GetDomain(ctx, data.Domainid.ValueInt64())
 	if isNotFound(err) {
 		// removed outside terraform, the next plan will create it again
 		resp.State.RemoveResource(ctx)
@@ -229,7 +231,7 @@ func (r *managedDomainsResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	domains, err := r.client.PrimaryDomainV3.UpdateDomain(data.Domainid.ValueInt64(), toDomainRequest(data))
+	domains, err := r.client.PrimaryDomainV3.UpdateDomain(ctx, data.Domainid.ValueInt64(), toDomainRequest(data))
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating domain", err.Error())
 		return
@@ -247,7 +249,7 @@ func (r *managedDomainsResource) Delete(ctx context.Context, req resource.Delete
 		return
 	}
 
-	_, err := r.client.PrimaryDomainV3.DeleteDomain(data.Domainid.ValueInt64())
+	_, err := r.client.PrimaryDomainV3.DeleteDomain(ctx, data.Domainid.ValueInt64())
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting domain", err.Error())
 	}
@@ -313,7 +315,15 @@ func optionalInt(value int32) types.Int64 {
 	return types.Int64Value(int64(value))
 }
 
-// DoRequest only reports the status code inside the error message
+// 0 if the API did not answer with an error status
+func statusCode(err error) int {
+	var apiError *client.APIError
+	if errors.As(err, &apiError) {
+		return apiError.StatusCode
+	}
+	return 0
+}
+
 func isNotFound(err error) bool {
-	return err != nil && strings.HasPrefix(err.Error(), "Status 404")
+	return statusCode(err) == http.StatusNotFound
 }

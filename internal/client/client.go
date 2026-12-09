@@ -2,6 +2,7 @@ package client
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -17,6 +18,16 @@ type Config struct {
 	HTTPMethod string
 	ReqBody    any
 	Query      url.Values
+}
+
+// APIError is a response with a status other than 200 or 201
+type APIError struct {
+	StatusCode int
+	Body       string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("Status %d: %s", e.StatusCode, e.Body)
 }
 
 type IncapdnsCredentials struct {
@@ -93,12 +104,16 @@ func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *Incapd
 	return client
 }
 
-func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
+func (client *IncapdnsClient) DoRequest(ctx context.Context, config Config) ([]byte, error) {
 
-	//turn the request body from bytes to json
-	reqBody, err := json.Marshal(config.ReqBody)
-	if err != nil {
-		return []byte{}, err
+	//turn the request body from bytes to json, no body if there is nothing to send
+	var reqBody io.Reader
+	if config.ReqBody != nil {
+		encoded, err := json.Marshal(config.ReqBody)
+		if err != nil {
+			return []byte{}, err
+		}
+		reqBody = bytes.NewReader(encoded)
 	}
 
 	//prepare the url and query string
@@ -109,7 +124,7 @@ func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 	}
 
 	//creates the request object
-	req, err := http.NewRequest(config.HTTPMethod, url.String(), bytes.NewReader(reqBody))
+	req, err := http.NewRequestWithContext(ctx, config.HTTPMethod, url.String(), reqBody)
 	if err != nil {
 		return []byte{}, err
 	}
@@ -134,8 +149,7 @@ func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 
 	//checks status
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusCreated {
-		apiError := fmt.Errorf("Status %d: %s", response.StatusCode, string(body))
-		return []byte{}, apiError
+		return []byte{}, &APIError{StatusCode: response.StatusCode, Body: string(body)}
 	}
 
 	return body, nil
