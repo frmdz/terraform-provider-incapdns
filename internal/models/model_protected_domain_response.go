@@ -11,34 +11,34 @@ package models
 
 type ProtectedDomainResponse struct {
 	// The Domain name
-	Name string `json:"name"`
+	Name string `json:"name" tfsdk:"name"`
 	// The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered.
-	DdosThreshold int32 `json:"ddosThreshold"`
+	DdosThreshold int32 `json:"ddosThreshold" tfsdk:"ddos_threshold"`
 	// The outgoing request rate low threshold
-	OutgoingRequestRateLow int32 `json:"outgoingRequestRateLow,omitempty"`
+	OutgoingRequestRateLow int32 `json:"outgoingRequestRateLow,omitempty" tfsdk:"outgoing_request_rate_low"`
 	// The outgoing request rate high threshold
-	OutgoingRequestRateHigh int32 `json:"outgoingRequestRateHigh,omitempty"`
+	OutgoingRequestRateHigh int32 `json:"outgoingRequestRateHigh,omitempty" tfsdk:"outgoing_request_rate_high"`
 	// A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]
-	SafeSubDomains []string `json:"safeSubDomains,omitempty"`
+	SafeSubDomains []string `json:"safeSubDomains,omitempty" tfsdk:"safe_sub_domains"`
 	// A list of protected safe domains
-	ProtectedSafeSubDomainList []ProtectedSafeRecord `json:"protectedSafeSubDomainList,omitempty"`
+	ProtectedSafeSubDomainList []ProtectedSafeRecord `json:"protectedSafeSubDomainList,omitempty" tfsdk:"protected_safe_sub_domain_list"`
 	// A list of the original NS records of the domain
-	OriginalNSRecords []string `json:"originalNSRecords,omitempty"`
+	OriginalNSRecords []string `json:"originalNSRecords,omitempty" tfsdk:"original_nsrecords"`
 	// A list of block record types which will consistently be blocked.
-	BlockRecordTypes []BlockRecordType `json:"blockRecordTypes,omitempty"`
+	BlockRecordTypes []BlockRecordType `json:"blockRecordTypes,omitempty" tfsdk:"block_record_types"`
 	// The Domain ID
-	Id int64 `json:"id,omitempty"`
+	Id int64 `json:"id,omitempty" tfsdk:"id"`
 	// The Account ID
-	AccountId int64 `json:"accountId,omitempty"`
+	AccountId int64 `json:"accountId,omitempty" tfsdk:"account_id"`
 	// The Domain type
-	Type_ string `json:"type,omitempty"`
+	Type_ string `json:"type,omitempty" tfsdk:"type"`
 	// The Domain creation date in milliseconds
-	CreationDate int64 `json:"creationDate,omitempty"`
+	CreationDate int64 `json:"creationDate,omitempty" tfsdk:"creation_date"`
 	// The Domain last save date in milliseconds
-	LastSavedAt int64 `json:"lastSavedAt,omitempty"`
+	LastSavedAt int64 `json:"lastSavedAt,omitempty" tfsdk:"last_saved_at"`
 	// The domain configuration details
-	ConfigurationStatusDetails *DomainConfigurationInfo `json:"configurationStatusDetails,omitempty"`
+	ConfigurationStatusDetails *DomainConfigurationInfo `json:"configurationStatusDetails,omitempty" tfsdk:"configuration_status_details"`
 	// The domain configuration details
-	IsAdaptiveThresholdEnabled bool                         `json:"isAdaptiveThresholdEnabled,omitempty"`
-	AdaptiveThreshold          *AdaptiveThresholdRequestDto `json:"adaptiveThreshold"`
+	IsAdaptiveThresholdEnabled bool                         `json:"isAdaptiveThresholdEnabled,omitempty" tfsdk:"is_adaptive_threshold_enabled"`
+	AdaptiveThreshold          *AdaptiveThresholdRequestDto `json:"adaptiveThresholdDto" tfsdk:"adaptive_threshold"`
 }

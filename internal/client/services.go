@@ -26,6 +26,10 @@ type PrimaryDomainRecords struct {
 	Service
 }
 
+type ProtectedDomainV3 struct {
+	Service
+}
+
 type Domains struct {
 	Service
 }
@@ -211,6 +215,21 @@ func (service *PrimaryDomainV3) UpdateDomain(ctx context.Context, domainID int64
 
 	if err != nil {
 		return []models.PrimaryDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-getAllProtectedDomains
+func (service *ProtectedDomainV3) GetDomains(ctx context.Context) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		HTTPMethod: http.MethodGet,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
 	}
 
 	return resp.Data, nil

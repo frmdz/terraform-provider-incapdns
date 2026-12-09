@@ -11,7 +11,7 @@ package models
 
 type ProtectedSafeRecord struct {
 	// The prefix for the domain name. For example, if the full domain is example.com, the prefix would be 'www'.
-	RecordName string `json:"recordName,omitempty"`
+	RecordName string `json:"recordName,omitempty" tfsdk:"record_name"`
 	// The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES allows all record types
-	RecordTypes string `json:"recordTypes,omitempty"`
+	RecordTypes string `json:"recordTypes,omitempty" tfsdk:"record_types"`
 }
