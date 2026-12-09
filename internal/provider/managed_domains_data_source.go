@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"terraform-provider-incapdns/internal/client"
+	"terraform-provider-incapdns/internal/generated/datasource_managed_domains"
 	"terraform-provider-incapdns/internal/models"
-	"terraform-provider-incapdns/internal/provider/datasource_managed_domains"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"

@@ -1,3 +1,3 @@
 Swagger Editor (https://editor.swagger.io/) generated all models here, except `ManagedDomainRecordResponseWrapper`. Change them only if it is necessary.
 
-These models have `tfsdk` tags that were added manually: `PrimaryDomainResponse`, `DomainConfigurationInfo` and `RegistrarDetails`. If you generate the models again, add the tags again.
+Some models have `tfsdk` tags that were added manually. To find them, run `grep -l tfsdk: internal/models/*.go`. Do this before you generate the models again. Then add the tags again.
