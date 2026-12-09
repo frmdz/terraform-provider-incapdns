@@ -41,9 +41,10 @@ resources:
       path: /v3/domains/protected/{domain-id}
       method: DELETE
     schema:
-      # these inputs are declared in the Schema method of the provider, and "data"
-      # keeps them. The generator would declare the type of the two nested ones two
-      # times, and it makes lists, but the API does not keep the order of the items
+      # The generator declares the types of blockRecordTypes and
+      # protectedSafeSubDomainList two times, and the package does not compile.
+      # The API also changes the order of the items. The resource declares these
+      # four inputs as sets. "data" keeps all of them.
       ignores:
         - blockRecordTypes
         - originalNSRecords
