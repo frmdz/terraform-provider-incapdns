@@ -139,11 +139,11 @@ Open [managed_domains_resource.go](../internal/provider/managed_domains_resource
 
 ### 6.1 Plan model
 
-A plan can contain unknown values. Thus, the resource reads the plan into the generated model, which uses framework types.
+A plan can contain unknown values. Thus, the resource reads the plan into a model that uses framework types.
 
-The generated model has two unusual properties:
+The model is a copy of the generated model, with these properties:
 
-- `data` is a list, although the API returns one domain.
+- `data` is one object. In the generated model it is a list.
 - The ID attribute has the name `domainid`.
 
 ### 6.2 Request and state
@@ -153,9 +153,9 @@ The generated model has two unusual properties:
 `saveDomain` writes the API response to the state:
 
 1. It makes sure that the response contains one domain.
-2. It copies the values to the generated model. A TTL of `0` and an empty email become null.
+2. It copies the values to the model. A TTL of `0` and an empty email become null.
 3. It writes the model with `State.Set`.
-4. It writes `data` with `State.SetAttribute` and the tagged models.
+4. It writes `data` with `State.SetAttribute` and the tagged model of the one domain.
 
 ### 6.3 Methods
 

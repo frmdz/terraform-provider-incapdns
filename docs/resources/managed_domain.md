@@ -40,7 +40,7 @@ resource "incapdns_managed_domain" "example" {
 
 ### Read-Only
 
-- `data` (Attributes List) The domain as the API returns it. (see [below for nested schema](#nestedatt--data))
+- `data` (Attributes) The domain as the API returns it. (see [below for nested schema](#nestedatt--data))
 - `domainid` (Number) The domain’s Imperva ID. The domain ID is provided as part of the response when a domain is first added. You can also retrieve it using the GET HTTP method
 
 <a id="nestedatt--data"></a>

@@ -28,9 +28,19 @@ var (
 	_ resource.ResourceWithConfigure      = (*managedDomainsResource)(nil)
 	_ resource.ResourceWithImportState    = (*managedDomainsResource)(nil)
 	_ resource.ResourceWithValidateConfig = (*managedDomainsResource)(nil)
+	_ resource.ResourceWithUpgradeState   = (*managedDomainsResource)(nil)
 )
 
-type managedDomainsResourceModel = resource_managed_domain.ManagedDomainModel
+// the generated model, but "data" is one object instead of a list
+type managedDomainsResourceModel struct {
+	Data          types.Object `tfsdk:"data"`
+	DdosThreshold types.Int64  `tfsdk:"ddos_threshold"`
+	DefaultTtl    types.Int64  `tfsdk:"default_ttl"`
+	Domainid      types.Int64  `tfsdk:"domainid"`
+	MinTtl        types.Int64  `tfsdk:"min_ttl"`
+	Name          types.String `tfsdk:"name"`
+	OwnerEmail    types.String `tfsdk:"owner_email"`
+}
 
 const maybeCreated = "The domain may exist in Imperva. Look for it with the incapdns_managed_domains data source, then import it."
 
@@ -57,7 +67,6 @@ func (r *managedDomainsResource) Schema(ctx context.Context, req resource.Schema
 		"[Delete primary domain](https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Primary_%28managed%29_Domain_V3-deletePrimaryDomain)."
 
 	domainData := s.Attributes["data"].(schema.ListNestedAttribute)
-	domainData.Description = "The domain as the API returns it."
 
 	// the generator drops the enum values of the API specification
 	fields := domainData.NestedObject.Attributes
@@ -68,7 +77,14 @@ func (r *managedDomainsResource) Schema(ctx context.Context, req resource.Schema
 	configurationStatus := status["configuration_status"].(schema.StringAttribute)
 	configurationStatus.MarkdownDescription += ". Possible values: DS_VALIDATION_REQUIRED, DNSSEC_VALIDATION_REQUIRED, VALIDATION_REQUIRED, NS_VALIDATION_REQUIRED, DONE."
 	status["configuration_status"] = configurationStatus
-	s.Attributes["data"] = domainData
+	// the API wraps one domain in a list. Users read it as one object
+	s.Attributes["data"] = schema.SingleNestedAttribute{
+		Computed:    true,
+		Description: "The domain as the API returns it.",
+		Attributes:  fields,
+	}
+	// version 0 had "data" as a list
+	s.Version = 1
 
 	// the ID is assigned by the API and never changes
 	s.Attributes["domainid"] = schema.Int64Attribute{
@@ -95,6 +111,35 @@ func (r *managedDomainsResource) Schema(ctx context.Context, req resource.Schema
 	s.Attributes["owner_email"] = email
 
 	resp.Schema = s
+}
+
+// UpgradeState converts a version 0 state. The next refresh fills "data" again
+func (r *managedDomainsResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	prior := resource_managed_domain.ManagedDomainResourceSchema(ctx)
+
+	return map[int64]resource.StateUpgrader{0: {
+		PriorSchema: &prior,
+		StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+			var old resource_managed_domain.ManagedDomainModel
+
+			resp.Diagnostics.Append(req.State.Get(ctx, &old)...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+
+			data := resp.State.Schema.(schema.Schema).Attributes["data"].GetType().(types.ObjectType)
+
+			resp.Diagnostics.Append(resp.State.Set(ctx, &managedDomainsResourceModel{
+				Data:          types.ObjectNull(data.AttrTypes),
+				DdosThreshold: old.DdosThreshold,
+				DefaultTtl:    old.DefaultTtl,
+				Domainid:      old.Domainid,
+				MinTtl:        old.MinTtl,
+				Name:          old.Name,
+				OwnerEmail:    old.OwnerEmail,
+			})...)
+		},
+	}}
 }
 
 // ValidateConfig rejects values that would not reach the API as written
@@ -279,7 +324,7 @@ func toDomainRequest(data managedDomainsResourceModel) models.PrimaryDomainReque
 }
 
 // saveDomain writes the API response to the state. The API wraps a single
-// domain in a list, and the generated schema keeps that shape in "data".
+// domain in a list, and "data" holds that one domain.
 func saveDomain(ctx context.Context, state *tfsdk.State, data managedDomainsResourceModel, domains []models.PrimaryDomainResponse) diag.Diagnostics {
 	var diags diag.Diagnostics
 
@@ -303,7 +348,7 @@ func saveDomain(ctx context.Context, state *tfsdk.State, data managedDomainsReso
 
 	diags.Append(state.Set(ctx, &data)...)
 	// the tagged client models convert straight into the nested schema
-	diags.Append(state.SetAttribute(ctx, path.Root("data"), domains)...)
+	diags.Append(state.SetAttribute(ctx, path.Root("data"), domain)...)
 
 	return diags
 }
