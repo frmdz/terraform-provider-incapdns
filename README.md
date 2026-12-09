@@ -114,9 +114,9 @@ go install github.com/hashicorp/terraform-plugin-codegen-openapi/cmd/tfplugingen
 go install github.com/hashicorp/terraform-plugin-codegen-framework/cmd/tfplugingen-framework@latest
 export PATH="$PATH:$(go env GOPATH)/bin"
 
-cd "code generation"
+cd codegen
 tfplugingen-openapi generate --config generator_config.yml --output provider_code_spec.json dns-protection-api.yaml
-tfplugingen-framework generate all --input provider_code_spec.json --output ../internal/provider
+tfplugingen-framework generate all --input provider_code_spec.json --output ../internal/generated
 ~~~
 
 Swagger Editor generates the models in `internal/models` ([Swagger Editor](https://editor.swagger.io/)). If you generate them again, add the `tfsdk` tags again. Refer to the [models README](internal/models/README.md).

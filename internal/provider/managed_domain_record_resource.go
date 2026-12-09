@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 	"terraform-provider-incapdns/internal/client"
+	"terraform-provider-incapdns/internal/generated/resource_managed_domain_records"
 	"terraform-provider-incapdns/internal/models"
-	"terraform-provider-incapdns/internal/provider/resource_managed_domain_records"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
