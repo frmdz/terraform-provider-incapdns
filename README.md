@@ -82,7 +82,6 @@ Protected domains:
 - Set `safe_sub_domains` or `protected_safe_sub_domain_list`, not the two.
 - If you remove an optional argument, the domain keeps the old value. The plan shows that value.
 - `ddos_threshold` must be greater than 0.
-- The plan of an update shows only the changes. It keeps the stable values of `data`. The API changes `last_saved_at` and the NS check status.
 - Each name in `safe_sub_domains` allows all record types.
 - If Imperva has a safe record with other types, `safe_sub_domains` shows it as `"name (types)"`. The plan shows the difference, and the next apply removes the record.
 - To set the types of a name, use `protected_safe_sub_domain_list`.

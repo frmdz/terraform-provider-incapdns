@@ -13,7 +13,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
@@ -72,9 +71,9 @@ func TestProtectedDomainConversion(t *testing.T) {
 		if !state.Raw.IsFullyKnown() {
 			t.Error("unknown values in state")
 		}
-		// "data" is one object, not a list
+		// "data" is a list with the domain, as in managed_domain
 		var id types.Int64
-		if diags := state.GetAttribute(context.Background(), path.Root("data").AtName("id"), &id); diags.HasError() || id.ValueInt64() != 7 {
+		if diags := state.GetAttribute(context.Background(), path.Root("data").AtListIndex(0).AtName("id"), &id); diags.HasError() || id.ValueInt64() != 7 {
 			t.Error(id, diags)
 		}
 		// an empty list is not null, or "block_record_types = []" would never apply
@@ -209,7 +208,7 @@ func TestProtectedDomainSafeNamesView(t *testing.T) {
 
 	// "data" shows the response as it is
 	var records []models.ProtectedSafeRecord
-	if diags := state.GetAttribute(ctx, path.Root("data").AtName("protected_safe_sub_domain_list"), &records); diags.HasError() || len(records) != 4 {
+	if diags := state.GetAttribute(ctx, path.Root("data").AtListIndex(0).AtName("protected_safe_sub_domain_list"), &records); diags.HasError() || len(records) != 4 {
 		t.Errorf("got %v, %v", records, diags)
 	}
 
@@ -324,88 +323,5 @@ func TestProtectedDomainValidation(t *testing.T) {
 	}
 	if resp := validateProtected(state); resp.Diagnostics.HasError() {
 		t.Error(resp.Diagnostics)
-	}
-}
-
-// an update keeps the stable values of "data", the API sets the others
-func TestProtectedDomainDataPlan(t *testing.T) {
-	ctx := context.Background()
-
-	state := protectedState(t)
-	prior := saveForTest(t, &state, models.ProtectedDomainResponse{
-		Id: 7, Name: "example.com", AccountId: 3, CreationDate: 100, Type_: "Protected", DdosThreshold: 500,
-		ProtectedSafeSubDomainList: []models.ProtectedSafeRecord{{RecordName: "www", RecordTypes: "ALL_TYPES"}},
-		OriginalNSRecords:          []string{"ns1.example.net.", "ns2.example.net."},
-		BlockRecordTypes:           []models.BlockRecordType{{Type_: "ANY", Enabled: true}},
-		AdaptiveThreshold:          &models.AdaptiveThresholdRequestDto{},
-		ConfigurationStatusDetails: &models.DomainConfigurationInfo{
-			ConfigurationStatus: "NS_VALIDATION_REQUIRED", StatusCheckedAt: 5, LastStatusDate: 4,
-			ImpervaNsRecords: []string{"a.example.net"}, ValidationRecord: "txt",
-		},
-	})
-
-	field := func(data types.Object, key string) attr.Value { return data.Attributes()[key] }
-
-	// only the threshold changes
-	plan := prior
-	plan.DdosThreshold = types.Int64Value(900)
-	data, diags := protectedDataPlan(ctx, prior, plan)
-	if diags.HasError() {
-		t.Fatal(diags)
-	}
-	for _, key := range []string{"id", "account_id", "creation_date", "type", "adaptive_threshold", "is_adaptive_threshold_enabled", "original_nsrecords", "block_record_types", "safe_sub_domains", "protected_safe_sub_domain_list"} {
-		if !field(data, key).Equal(field(prior.Data, key)) {
-			t.Errorf("%s changed: %v", key, field(data, key))
-		}
-	}
-	for _, key := range []string{"last_saved_at"} {
-		if !field(data, key).IsUnknown() {
-			t.Errorf("%s is known: %v", key, field(data, key))
-		}
-	}
-	if got := field(data, "ddos_threshold"); !got.Equal(types.Int64Value(900)) {
-		t.Errorf("ddos_threshold is %v", got)
-	}
-
-	// of the status, only the NS check values are unknown
-	status, _ := field(data, "configuration_status_details").(basetypes.ObjectValuable).ToObjectValue(ctx)
-	if status.IsUnknown() || status.IsNull() {
-		t.Fatalf("status is %v", status)
-	}
-	priorStatus, _ := field(prior.Data, "configuration_status_details").(basetypes.ObjectValuable).ToObjectValue(ctx)
-	for key, value := range status.Attributes() {
-		changes := key == "configuration_status" || key == "status_checked_at" || key == "last_status_date"
-		if value.IsUnknown() != changes || (!changes && !value.Equal(priorStatus.Attributes()[key])) {
-			t.Errorf("status %s is %v", key, value)
-		}
-	}
-
-	// objects that are null in the state: the status becomes unknown, the
-	// adaptive threshold stays null
-	bare := protectedState(t)
-	empty := saveForTest(t, &bare, models.ProtectedDomainResponse{Id: 8, Name: "example.org", DdosThreshold: 500})
-	data, diags = protectedDataPlan(ctx, empty, empty)
-	if diags.HasError() {
-		t.Fatal(diags)
-	}
-	if !field(data, "configuration_status_details").IsUnknown() || !field(data, "adaptive_threshold").IsNull() {
-		t.Errorf("got %v, %v", field(data, "configuration_status_details"), field(data, "adaptive_threshold"))
-	}
-
-	// a list that the request changes is unknown, also the other safe list
-	plan = prior
-	plan.BlockRecordTypes = types.SetValueMust(prior.BlockRecordTypes.ElementType(ctx), nil)
-	plan.SafeSubDomains = types.SetValueMust(types.StringType, []attr.Value{types.StringValue("mail")})
-	data, diags = protectedDataPlan(ctx, prior, plan)
-	if diags.HasError() {
-		t.Fatal(diags)
-	}
-	for _, key := range []string{"block_record_types", "safe_sub_domains", "protected_safe_sub_domain_list"} {
-		if !field(data, key).IsUnknown() {
-			t.Errorf("%s is known: %v", key, field(data, key))
-		}
-	}
-	if field(data, "original_nsrecords").IsUnknown() {
-		t.Error("original_nsrecords is unknown")
 	}
 }

@@ -19,7 +19,7 @@ resource "incapdns_protected_domain" "example" {
   ]
 }
 
-# "data" holds the domain as the API returns it
+# "data" is a list with the domain as the API returns it
 output "imperva_ns_records" {
-  value = incapdns_protected_domain.example.data.configuration_status_details.imperva_ns_records
+  value = incapdns_protected_domain.example.data[0].configuration_status_details.imperva_ns_records
 }

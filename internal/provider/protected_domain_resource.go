@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -12,7 +11,6 @@ import (
 	"terraform-provider-incapdns/internal/generated/resource_protected_domain"
 	"terraform-provider-incapdns/internal/models"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -23,8 +21,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 var (
@@ -38,10 +34,10 @@ const allTypes = "ALL_TYPES"
 
 const protectedMaybeCreated = "The domain may exist in Imperva. Look for it in the console, then import it."
 
-// not the generated model: "data" is one object here, and the generator ignores
-// the sets (refer to codegen/generator_config.yml)
+// not the generated model: the generator ignores the sets (refer to
+// codegen/generator_config.yml)
 type protectedDomainResourceModel struct {
-	Data                       types.Object `tfsdk:"data"`
+	Data                       types.List   `tfsdk:"data"`
 	Domainid                   types.Int64  `tfsdk:"domainid"`
 	Name                       types.String `tfsdk:"name"`
 	DdosThreshold              types.Int64  `tfsdk:"ddos_threshold"`
@@ -82,13 +78,13 @@ func (r *protectedDomainResource) Schema(ctx context.Context, req resource.Schem
 		"- Write the types of an item in alphabetical order. Then an import shows no change.\n" +
 		"- `original_nsrecords` needs two or more items. Imperva needs it if the domain has no public NS records.\n" +
 		"- If you remove an optional argument, the domain keeps the old value. The plan shows that value.\n" +
-		"- `ddos_threshold` must be greater than 0.\n" +
-		"- The plan of an update keeps the stable values of `data` and shows only the changes. The API changes only `last_saved_at`, the NS check status and the lists that you change."
+		"- `ddos_threshold` must be greater than 0."
 
-	// the API wraps the one domain in a list, here it is one object
-	fields := s.Attributes["data"].(schema.ListNestedAttribute).NestedObject.Attributes
+	domainData := s.Attributes["data"].(schema.ListNestedAttribute)
+	domainData.Description = "The domain as the API returns it. The provider sorts the lists."
 
 	// the generator drops the enum values of the API specification
+	fields := domainData.NestedObject.Attributes
 	domainType := fields["type"].(schema.StringAttribute)
 	domainType.MarkdownDescription += ". Possible values: Protected, Primary, Secondary."
 	fields["type"] = domainType
@@ -96,11 +92,7 @@ func (r *protectedDomainResource) Schema(ctx context.Context, req resource.Schem
 	configurationStatus := status["configuration_status"].(schema.StringAttribute)
 	configurationStatus.MarkdownDescription += ". Possible values: DS_VALIDATION_REQUIRED, DNSSEC_VALIDATION_REQUIRED, VALIDATION_REQUIRED, NS_VALIDATION_REQUIRED, DONE."
 	status["configuration_status"] = configurationStatus
-	s.Attributes["data"] = schema.SingleNestedAttribute{
-		Attributes:  fields,
-		Computed:    true,
-		Description: "The domain as the API returns it. The provider sorts the lists.",
-	}
+	s.Attributes["data"] = domainData
 
 	// the ID is assigned by the API and never changes
 	s.Attributes["domainid"] = schema.Int64Attribute{
@@ -331,97 +323,6 @@ func (r *protectedDomainResource) ModifyPlan(ctx context.Context, req resource.M
 				types.SetUnknown(otherPrior.ElementType(ctx)))...)
 		}
 	}
-
-	// a replacement creates a new domain, so nothing stays
-	if resp.Diagnostics.HasError() || len(resp.RequiresReplace) > 0 {
-		return
-	}
-
-	var plan, state protectedDomainResourceModel
-	resp.Diagnostics.Append(resp.Plan.Get(ctx, &plan)...)
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-	if resp.Diagnostics.HasError() || !plan.Data.IsUnknown() || state.Data.IsNull() || state.Data.IsUnknown() {
-		return
-	}
-
-	data, diags := protectedDataPlan(ctx, state, plan)
-	resp.Diagnostics.Append(diags...)
-	if !diags.HasError() {
-		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("data"), data)...)
-	}
-}
-
-// protectedDataPlan keeps the values of "data" that an update cannot change. The
-// others stay unknown, as the API changes them.
-func protectedDataPlan(ctx context.Context, state, plan protectedDomainResourceModel) (types.Object, diag.Diagnostics) {
-	attributes := maps.Clone(state.Data.Attributes())
-	attributeTypes := state.Data.AttributeTypes(ctx)
-
-	var diags diag.Diagnostics
-	unknownOf := func(t attr.Type) attr.Value {
-		value, err := t.ValueFromTerraform(ctx, tftypes.NewValue(t.TerraformType(ctx), tftypes.UnknownValue))
-		if err != nil {
-			diags.AddError("Unknown value", err.Error())
-		}
-		return value
-	}
-	unknown := func(keys ...string) {
-		for _, key := range keys {
-			attributes[key] = unknownOf(attributeTypes[key])
-		}
-	}
-
-	// the API sets this on each save
-	unknown("last_saved_at")
-
-	// the adaptive threshold is not in the update request. The API changes only
-	// the status of the NS check, Imperva fixes the other values of the status
-	// the nested types are custom types, so go through the object
-	statusValue, _ := attributes["configuration_status_details"].(basetypes.ObjectValuable)
-	statusType, _ := attributeTypes["configuration_status_details"].(basetypes.ObjectTypable)
-	var status types.Object
-	if statusValue != nil && statusType != nil {
-		var statusDiags diag.Diagnostics
-		status, statusDiags = statusValue.ToObjectValue(ctx)
-		diags.Append(statusDiags...)
-	}
-	if status.IsNull() || status.IsUnknown() || statusType == nil {
-		unknown("configuration_status_details")
-	} else {
-		fields := maps.Clone(status.Attributes())
-		for _, key := range []string{"configuration_status", "status_checked_at", "last_status_date"} {
-			if t, ok := status.AttributeTypes(ctx)[key]; ok {
-				fields[key] = unknownOf(t)
-			}
-		}
-		object, objectDiags := types.ObjectValue(status.AttributeTypes(ctx), fields)
-		diags.Append(objectDiags...)
-		if value, valueDiags := statusType.ValueFromObject(ctx, object); !valueDiags.HasError() {
-			attributes["configuration_status_details"] = value
-		} else {
-			diags.Append(valueDiags...)
-		}
-	}
-
-	attributes["name"] = plan.Name
-	attributes["ddos_threshold"] = plan.DdosThreshold
-	attributes["outgoing_request_rate_low"] = plan.OutgoingRequestRateLow
-	attributes["outgoing_request_rate_high"] = plan.OutgoingRequestRateHigh
-
-	if !plan.OriginalNsrecords.Equal(state.OriginalNsrecords) {
-		unknown("original_nsrecords")
-	}
-	if !plan.BlockRecordTypes.Equal(state.BlockRecordTypes) {
-		unknown("block_record_types")
-	}
-	if !plan.SafeSubDomains.Equal(state.SafeSubDomains) || !plan.ProtectedSafeSubDomainList.Equal(state.ProtectedSafeSubDomainList) {
-		unknown("safe_sub_domains", "protected_safe_sub_domain_list")
-	}
-	if diags.HasError() {
-		return types.ObjectUnknown(attributeTypes), diags
-	}
-
-	return types.ObjectValue(attributeTypes, attributes)
 }
 
 func (r *protectedDomainResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -625,7 +526,7 @@ func saveProtectedDomain(ctx context.Context, state *tfsdk.State, data protected
 
 	diags.Append(state.Set(ctx, &data)...)
 	// the tagged client models convert straight into the nested schema
-	diags.Append(state.SetAttribute(ctx, path.Root("data"), domain)...)
+	diags.Append(state.SetAttribute(ctx, path.Root("data"), domains)...)
 
 	return diags
 }

@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Protected domain. API operations: Add new protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-addProtectedDomain, Retrieve protected domain details https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-getProtectedDomain, Fully update protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-fullEditProtectedDomain, Delete protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-deleteProtectedDomain.
   Rules:
-  Write all names in lowercase and all record types in uppercase.Set safe_sub_domains or protected_safe_sub_domain_list, not the two.Each name in safe_sub_domains allows all record types. Imperva can have a record with other types. Then safe_sub_domains shows it as "name (types)", and the next apply removes it.Write each record name one time. Put two types in one item, for example "A,AAAA".Write the types of an item in alphabetical order. Then an import shows no change.original_nsrecords needs two or more items. Imperva needs it if the domain has no public NS records.If you remove an optional argument, the domain keeps the old value. The plan shows that value.ddos_threshold must be greater than 0.The plan of an update keeps the stable values of data and shows only the changes. The API changes only last_saved_at, the NS check status and the lists that you change.
+  Write all names in lowercase and all record types in uppercase.Set safe_sub_domains or protected_safe_sub_domain_list, not the two.Each name in safe_sub_domains allows all record types. Imperva can have a record with other types. Then safe_sub_domains shows it as "name (types)", and the next apply removes it.Write each record name one time. Put two types in one item, for example "A,AAAA".Write the types of an item in alphabetical order. Then an import shows no change.original_nsrecords needs two or more items. Imperva needs it if the domain has no public NS records.If you remove an optional argument, the domain keeps the old value. The plan shows that value.ddos_threshold must be greater than 0.
 ---
 
 # incapdns_protected_domain (Resource)
@@ -22,7 +22,6 @@ Rules:
 - `original_nsrecords` needs two or more items. Imperva needs it if the domain has no public NS records.
 - If you remove an optional argument, the domain keeps the old value. The plan shows that value.
 - `ddos_threshold` must be greater than 0.
-- The plan of an update keeps the stable values of `data` and shows only the changes. The API changes only `last_saved_at`, the NS check status and the lists that you change.
 
 ## Example Usage
 
@@ -48,9 +47,9 @@ resource "incapdns_protected_domain" "example" {
   ]
 }
 
-# "data" holds the domain as the API returns it
+# "data" is a list with the domain as the API returns it
 output "imperva_ns_records" {
-  value = incapdns_protected_domain.example.data.configuration_status_details.imperva_ns_records
+  value = incapdns_protected_domain.example.data[0].configuration_status_details.imperva_ns_records
 }
 ```
 
@@ -73,7 +72,7 @@ output "imperva_ns_records" {
 
 ### Read-Only
 
-- `data` (Attributes) The domain as the API returns it. The provider sorts the lists. (see [below for nested schema](#nestedatt--data))
+- `data` (Attributes List) The domain as the API returns it. The provider sorts the lists. (see [below for nested schema](#nestedatt--data))
 - `domainid` (Number) The domain’s Imperva ID. The domain ID is provided as part of the response when a domain is first added. You can also retrieve it using the GET HTTP method
 
 <a id="nestedatt--block_record_types"></a>
