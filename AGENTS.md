@@ -30,6 +30,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `internal/provider/managed_domain_record_resource.go` | record resource | yes |
 | `internal/provider/managed_domain_records_data_source.go` | record data source | yes |
 | `internal/provider/protected_domains_data_source.go` | protected domain data source | yes |
+| `internal/provider/protected_domain_resource.go` | protected domain resource | yes |
 | `internal/provider/check_domain_records_data_source.go` | record check data source | yes |
 | `internal/generated/*/*_gen.go` | HashiCorp generator output | no |
 | `codegen/` | API spec and generator config | spec and config |
@@ -118,8 +119,6 @@ go install .
 go vet . ./internal/client ./internal/provider ./internal/models
 ```
 
-`go build ./...` fails in the generated `protected_domain` package. This is a known problem.
-
 ## Tests
 
 Run `go test ./internal/client ./internal/provider`. These tests do not run Terraform. Do the tests in this sequence.
@@ -183,6 +182,19 @@ Do these tests only if the user asks.
 - `PUT` replaces the records that you send, by `id`. It removes an omitted TTL or comment.
 - A missing domain or record gives 400 with `does not exists`, not 404.
 - The security service of Imperva can reject a request (403).
+
+### Protected domains
+
+- `safeSubDomains` makes the API add `@`. Send typed entries with `ALL_TYPES` instead.
+- A typed list wins over `safeSubDomains`.
+- The API returns lists in random order. Sort them.
+- Record types are uppercase.
+- `A` and `AAAA` for one name merge into `A,AAAA`.
+- A `PUT` that omits values keeps NS records and rates. It resets safe records and block types to defaults.
+- A create needs public NS records, or `originalNSRecords` with two or more items.
+- You can delete and create the same name at once.
+- An unknown or deleted domain gives 404.
+- The DDoS threshold must be positive.
 
 ## Code generation
 

@@ -40,6 +40,16 @@ resources:
     delete:
       path: /v3/domains/protected/{domain-id}
       method: DELETE
+    schema:
+      # The generator declares the types of blockRecordTypes and
+      # protectedSafeSubDomainList two times, and the package does not compile.
+      # The API also changes the order of the items. The resource declares these
+      # four inputs as sets. "data" keeps all of them.
+      ignores:
+        - blockRecordTypes
+        - originalNSRecords
+        - protectedSafeSubDomainList
+        - safeSubDomains
 data_sources:
   check_domain_records:
     read:

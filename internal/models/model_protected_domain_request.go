@@ -15,9 +15,9 @@ type ProtectedDomainRequest struct {
 	// The maximum incoming query rate (QPS) for the domain. The threshold above which Imperva DDoS mitigation is triggered.
 	DdosThreshold int32 `json:"ddosThreshold"`
 	// The outgoing request rate low threshold
-	OutgoingRequestRateLow int32 `json:"outgoingRequestRateLow,omitempty"`
+	OutgoingRequestRateLow *int32 `json:"outgoingRequestRateLow,omitempty"`
 	// The outgoing request rate high threshold
-	OutgoingRequestRateHigh int32 `json:"outgoingRequestRateHigh,omitempty"`
+	OutgoingRequestRateHigh *int32 `json:"outgoingRequestRateHigh,omitempty"`
 	// A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]
 	SafeSubDomains []string `json:"safeSubDomains,omitempty"`
 	// A list of protected safe domains
@@ -25,5 +25,5 @@ type ProtectedDomainRequest struct {
 	// A list of the original NS records of the domain
 	OriginalNSRecords []string `json:"originalNSRecords,omitempty"`
 	// A list of block record types which will consistently be blocked.
-	BlockRecordTypes []BlockRecordType `json:"blockRecordTypes,omitempty"`
+	BlockRecordTypes []BlockRecordType `json:"blockRecordTypes,omitzero"`
 }

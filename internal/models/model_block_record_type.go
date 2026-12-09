@@ -13,5 +13,5 @@ type BlockRecordType struct {
 	// A DNS record type designated as block, which will consistently be blocked.
 	Type_ string `json:"type,omitempty" tfsdk:"type"`
 	// Enable/disable the block record type.
-	Enabled bool `json:"enabled,omitempty" tfsdk:"enabled"`
+	Enabled bool `json:"enabled" tfsdk:"enabled"`
 }
