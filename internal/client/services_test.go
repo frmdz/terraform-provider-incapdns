@@ -80,3 +80,21 @@ func TestStatusError(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestValidateRecords(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		sent, _ := io.ReadAll(r.Body)
+		if r.Method != http.MethodPost || r.URL.Path != "/dns/domain/1/validate" || r.URL.RawQuery != "type=TXT" {
+			t.Errorf("got %s %s?%s", r.Method, r.URL.Path, r.URL.RawQuery)
+		}
+		if len(sent) != 0 {
+			t.Errorf("body: %s", sent)
+		}
+		io.WriteString(w, `{"value":{"hasFound":true,"message":"TXT record was found!","recordValidationMap":{"example.com":true}},"isError":false}`)
+	})
+
+	result, err := client.Domains.ValidateRecords(t.Context(), 1, "TXT")
+	if err != nil || !result.HasFound || result.Message != "TXT record was found!" || !result.RecordValidationMap["example.com"] {
+		t.Errorf("%+v, %v", result, err)
+	}
+}
