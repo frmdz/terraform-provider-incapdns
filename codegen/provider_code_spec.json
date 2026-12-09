@@ -767,31 +767,6 @@
 			"schema": {
 				"attributes": [
 					{
-						"name": "block_record_types",
-						"list_nested": {
-							"computed_optional_required": "computed_optional",
-							"nested_object": {
-								"attributes": [
-									{
-										"name": "enabled",
-										"bool": {
-											"computed_optional_required": "computed_optional",
-											"description": "Enable/disable the block record type."
-										}
-									},
-									{
-										"name": "type",
-										"string": {
-											"computed_optional_required": "computed_optional",
-											"description": "A DNS record type designated as block, which will consistently be blocked."
-										}
-									}
-								]
-							},
-							"description": "A list of block record types which will consistently be blocked."
-						}
-					},
-					{
 						"name": "ddos_threshold",
 						"int64": {
 							"computed_optional_required": "required",
@@ -806,16 +781,6 @@
 						}
 					},
 					{
-						"name": "original_nsrecords",
-						"list": {
-							"computed_optional_required": "computed_optional",
-							"element_type": {
-								"string": {}
-							},
-							"description": "A list of the original NS records of the domain"
-						}
-					},
-					{
 						"name": "outgoing_request_rate_high",
 						"int64": {
 							"computed_optional_required": "computed_optional",
@@ -827,41 +792,6 @@
 						"int64": {
 							"computed_optional_required": "computed_optional",
 							"description": "The outgoing request rate low threshold"
-						}
-					},
-					{
-						"name": "protected_safe_sub_domain_list",
-						"list_nested": {
-							"computed_optional_required": "computed_optional",
-							"nested_object": {
-								"attributes": [
-									{
-										"name": "record_name",
-										"string": {
-											"computed_optional_required": "computed_optional",
-											"description": "The prefix for the domain name. For example, if the full domain is example.com, the prefix would be 'www'."
-										}
-									},
-									{
-										"name": "record_types",
-										"string": {
-											"computed_optional_required": "computed_optional",
-											"description": "The types of the record, A, CNAME, TXT, etc. The value ALL_TYPES allows all record types"
-										}
-									}
-								]
-							},
-							"description": "A list of protected safe domains"
-						}
-					},
-					{
-						"name": "safe_sub_domains",
-						"list": {
-							"computed_optional_required": "computed_optional",
-							"element_type": {
-								"string": {}
-							},
-							"description": "A list of safe sub domains, **Important:** By default, this operation will add safe records with the 'ALL_TYPES' option for their type, which is not recommended. It is advisable to use the alternative field [protectedSafeRecordList]"
 						}
 					},
 					{

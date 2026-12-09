@@ -112,5 +112,6 @@ func (p *incapdnsProvider) Resources(ctx context.Context) []func() resource.Reso
 	return []func() resource.Resource{
 		NewManagedDomainsResource,
 		NewManagedDomainRecordResource,
+		NewProtectedDomainResource,
 	}
 }

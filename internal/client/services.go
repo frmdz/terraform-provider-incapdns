@@ -26,6 +26,10 @@ type PrimaryDomainRecords struct {
 	Service
 }
 
+type ProtectedDomainV3 struct {
+	Service
+}
+
 // a generic function to make request, needed bc I need a generic for the unmarshall type
 func DoGeneric[T any](ctx context.Context, client *IncapdnsClient, config Config) (T, error) {
 
@@ -207,6 +211,71 @@ func (service *PrimaryDomainV3) UpdateDomain(ctx context.Context, domainID int64
 
 	if err != nil {
 		return []models.PrimaryDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-addProtectedDomain
+func (service *ProtectedDomainV3) AddDomain(ctx context.Context, domain models.ProtectedDomainRequest) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		HTTPMethod: http.MethodPost,
+		ReqBody:    domain,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-getProtectedDomain
+func (service *ProtectedDomainV3) GetDomain(ctx context.Context, domainID int64) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodGet,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-fullEditProtectedDomain
+func (service *ProtectedDomainV3) UpdateDomain(ctx context.Context, domainID int64, domain models.ProtectedDomainRequest) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodPut,
+		ReqBody:    domain,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-deleteProtectedDomain
+func (service *ProtectedDomainV3) DeleteDomain(ctx context.Context, domainID int64) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d", domainID),
+		HTTPMethod: http.MethodDelete,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
 	}
 
 	return resp.Data, nil

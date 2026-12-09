@@ -62,9 +62,9 @@ The example only reads data. If you change the Go code, run `go install .` again
 
 # Precautions
 
-For arguments, examples and import commands, refer to the [resource pages](docs/resources). Get the IDs for an import from the data sources.
+For arguments, examples and import commands, refer to the [resource pages](docs/resources). Get the IDs for an import from the data sources. For a protected domain, get the ID from the Imperva console.
 
-Domains:
+Managed domains:
 
 - To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
 - Write `name` in lowercase. The provider rejects other names.
@@ -73,6 +73,20 @@ Domains:
 - `-replace` deletes the domain, then fails to create the same name. Apply again later.
 - If you do not set the TTL values or the email, the resource shows `null`.
 - Do not write `0` for a TTL value or `""` for `owner_email`. The provider rejects them. Remove the line instead.
+
+Protected domains:
+
+- To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
+- If you change `name`, Terraform deletes the domain and creates a new one.
+- Set `original_nsrecords` if the domain has no public NS records. Use two or more.
+- Set `safe_sub_domains` or `protected_safe_sub_domain_list`, not the two.
+- If you remove an optional argument, the domain keeps the old value. The plan shows that value.
+- `ddos_threshold` must be greater than 0.
+- The plan of an update shows only the changes. It keeps the stable values of `data`. The API changes `last_saved_at` and the NS check status.
+- Each name in `safe_sub_domains` allows all record types.
+- If Imperva has a safe record with other types, `safe_sub_domains` shows it as `"name (types)"`. The plan shows the difference, and the next apply removes the record.
+- To set the types of a name, use `protected_safe_sub_domain_list`.
+- To block no record types, write `block_record_types = []`.
 
 Records:
 
@@ -123,7 +137,6 @@ Swagger Editor generates the models in `internal/models` ([Swagger Editor](https
 
 # Known problems
 
-- `go build ./...` fails in the generated `protected_domain` package. `go install .` operates correctly.
 - The Go tests do not include the full Terraform lifecycle.
 
 # Background
