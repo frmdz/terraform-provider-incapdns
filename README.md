@@ -8,12 +8,7 @@ The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. I
 
 # Supported functions
 
-- `data "incapdns_managed_domains"` lists the primary domains.
-- `data "incapdns_managed_domain_records"` lists the records of one domain.
-- `resource "incapdns_managed_domain"` can create, read, update, delete and import a domain.
-- `resource "incapdns_managed_domain_record"` can create, read, update, delete and import one DNS record.
-
-The provider does not support protected domains (yet).
+The [docs](docs) folder describes the provider, its resources and its data sources.
 
 # Installation (macOS)
 
@@ -44,16 +39,6 @@ provider_installation {
 
 # Credentials
 
-The `examples` folder contains these files:
-
-| File | Function |
-|---|---|
-| `variables.tf` | Declares `api_id` and `api_key` |
-| `provider.tf` | Gives the two variables to the provider |
-| `terraform.tfvars.example` | Template for your credentials |
-| `terraform.tfvars` | Contains your values. Terraform loads it automatically. Git ignores it. |
-| `main.tf` | Reads the primary domains and shows them |
-
 1. Copy the template:
 
 ~~~bash
@@ -62,11 +47,7 @@ cp examples/terraform.tfvars.example examples/terraform.tfvars
 
 2. Write your Imperva API ID and API key in `examples/terraform.tfvars`.
 
-Git also ignores the Terraform state files.
-
-The optional `base_url` attribute changes the URL of the API. Use it only for tests. The provider sends your credentials to this URL.
-
-The provider stops an API call after 60 seconds.
+Git ignores this file and the Terraform state files.
 
 # Operation
 
@@ -79,30 +60,13 @@ terraform plan
 
 The example only reads data. If you change the Go code, run `go install .` again.
 
-# Domain management
+# Precautions
 
-~~~hcl
-resource "incapdns_managed_domain" "example" {
-  name           = "example.com"
-  ddos_threshold = 500
+For arguments, examples and import commands, refer to the [resource pages](docs/resources). Get the IDs for an import from the data sources.
 
-  # optional
-  default_ttl = 3600
-  min_ttl     = 3600
-  owner_email = "me@example.com"
-}
-~~~
+Domains:
 
-To manage a domain that exists, import it. Get the ID from the data source output.
-
-~~~bash
-terraform import incapdns_managed_domain.example 1234567
-~~~
-
-To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
-
-Obey these precautions:
-
+- To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
 - Write `name` in lowercase. The provider rejects other names.
 - If you change `name`, Terraform deletes the domain and creates a new one.
 - Imperva rejects a deleted name until the deletion is complete. This can be more than 10 minutes.
@@ -110,46 +74,15 @@ Obey these precautions:
 - If you do not set the TTL values or the email, the resource shows `null`.
 - Do not write `0` for a TTL value or `""` for `owner_email`. The provider rejects them. Remove the line instead.
 
-# Record management
+Records:
 
-Each resource is one record. The provider does not change the other records of the domain.
-
-~~~hcl
-resource "incapdns_managed_domain_record" "www" {
-  domain_id = incapdns_managed_domain.example.domainid
-  name      = "www.example.com"
-  type      = "A"
-  data      = ["192.0.2.1"]
-
-  # optional
-  ttl     = 3600
-  comment = "web server"
-}
-~~~
-
-To manage a record that exists, import it with the domain ID and the record ID. Get the record ID from the `incapdns_managed_domain_records` data source.
-
-~~~bash
-terraform import incapdns_managed_domain_record.www 1234567/89012
-~~~
-
-Obey these rules:
-
-- Write the full name in lowercase, without the final dot.
-- Write `type` in uppercase.
-- Make one resource for each value. For example, two IP addresses need two resources.
-- For MX and SRV, write each part as one item: `data = ["10", "mail.example.com"]`.
-- The provider examines the number of items for A, AAAA, CNAME, TXT, NS, PTR, MX and SRV.
-- Do not write `id`. The API sets it.
+- Each resource is one record. The provider does not change the other records of the domain.
 - If you remove `ttl` or `comment`, the provider removes the value from the record.
-
-The provider sends record changes one at a time. Do not run two applies on one domain at the same time.
+- The provider sends record changes one at a time. Do not run two applies on one domain at the same time.
 
 ## Record test configuration
 
 The files in `tests` are for manual tests. They are not recommended configurations.
-
-The folder `tests/records` has records of the types A, AAAA, CNAME, TXT, MX and SRV.
 
 **Warning:** An apply creates real DNS records. Use a test domain.
 
@@ -160,15 +93,9 @@ terraform apply -var-file=../../examples/terraform.tfvars -var domain_id=1234567
 
 To delete the example records, run `terraform destroy` with the same options.
 
-# Examples and reference documentation
+# Reference documentation
 
-These folders have one example for each part of the provider:
-
-- `examples/provider`
-- `examples/resources`
-- `examples/data-sources`
-
-`tfplugindocs` makes the reference pages in `docs` from the schema and these examples. Run it from the root folder:
+`tfplugindocs` makes the reference pages in `docs` from the schema and the files in `examples`. Run it from the root folder:
 
 ~~~bash
 go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest generate --provider-name incapdns
