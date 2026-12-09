@@ -220,6 +220,39 @@ func (service *PrimaryDomainV3) UpdateDomain(ctx context.Context, domainID int64
 	return resp.Data, nil
 }
 
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-getAllProtectedDomains
+func (service *ProtectedDomainV3) GetDomains(ctx context.Context) ([]models.ProtectedDomainResponse, error) {
+
+	resp, err := DoGeneric[models.ProtectedDomainSuccessResponse](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		HTTPMethod: http.MethodGet,
+	})
+
+	if err != nil {
+		return []models.ProtectedDomainResponse{}, err
+	}
+
+	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Domains-validateDomainRecords
+func (service *Domains) ValidateRecords(ctx context.Context, domainID int64, recordType string) (models.RecordValidationResponse, error) {
+
+	// the API specification shows no wrapper, but the API sends one
+	resp, err := DoGeneric[models.RecordValidationResponseWrapper](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d/validate", domainID),
+		HTTPMethod: http.MethodPost,
+		Query:      url.Values{"type": {recordType}},
+	})
+
+	if err != nil {
+		return models.RecordValidationResponse{}, err
+	}
+
+	return resp.Value, nil
+}
+
 // https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-addProtectedDomain
 func (service *ProtectedDomainV3) AddDomain(ctx context.Context, domain models.ProtectedDomainRequest) ([]models.ProtectedDomainResponse, error) {
 
@@ -283,22 +316,4 @@ func (service *ProtectedDomainV3) DeleteDomain(ctx context.Context, domainID int
 	}
 
 	return resp.Data, nil
-}
-
-// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Domains-validateDomainRecords
-func (service *Domains) ValidateRecords(ctx context.Context, domainID int64, recordType string) (models.RecordValidationResponse, error) {
-
-	// the API specification shows no wrapper, but the API sends one
-	resp, err := DoGeneric[models.RecordValidationResponseWrapper](ctx, service.Client, Config{
-		BasePath:   service.BasePath,
-		Path:       fmt.Sprintf("%d/validate", domainID),
-		HTTPMethod: http.MethodPost,
-		Query:      url.Values{"type": {recordType}},
-	})
-
-	if err != nil {
-		return models.RecordValidationResponse{}, err
-	}
-
-	return resp.Value, nil
 }
