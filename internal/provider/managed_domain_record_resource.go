@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -201,7 +202,7 @@ func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.C
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
-		if !strings.HasPrefix(detail, "Status 4") {
+		if status := statusCode(err); status < 400 || status > 499 {
 			detail += "\n\n" + recordMaybeCreated
 		}
 		resp.Diagnostics.AddError("Error creating record", detail)
@@ -367,7 +368,6 @@ func hasID(id int64) func(models.ManagedDomainRecordRequest) bool {
 
 // the records API answers 400, not 404, for a domain or a record that is not there
 func isMissing(err error) bool {
-	return isNotFound(err) || err != nil &&
-		strings.HasPrefix(err.Error(), "Status 400") &&
+	return isNotFound(err) || statusCode(err) == http.StatusBadRequest &&
 		strings.Contains(err.Error(), "does not exists")
 }

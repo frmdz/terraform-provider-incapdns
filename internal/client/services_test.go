@@ -1,11 +1,11 @@
 package client
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strings"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 )
@@ -32,7 +32,9 @@ func TestRecordCalls(t *testing.T) {
 		method, query, body string
 		call                func(*PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error)
 	}{
-		{http.MethodGet, "", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) { return s.GetRecords(1) }},
+		{http.MethodGet, "", "", func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
+			return s.GetRecords(1)
+		}},
 		{http.MethodPost, "", body, func(s *PrimaryDomainRecords) (models.ManagedDomainRecordResponse, error) {
 			return s.AddRecords(1, record)
 		}},
@@ -73,7 +75,8 @@ func TestStatusError(t *testing.T) {
 	})
 
 	_, err := client.PrimaryDomainRecords.GetRecords(1)
-	if err == nil || !strings.HasPrefix(err.Error(), "Status 400") {
+	var apiError *APIError
+	if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusBadRequest {
 		t.Fatalf("got %v", err)
 	}
 }

@@ -2,8 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
+	"net/http"
 	"strconv"
 	"strings"
 	"terraform-provider-incapdns/internal/client"
@@ -181,7 +183,7 @@ func (r *managedDomainsResource) Create(ctx context.Context, req resource.Create
 	if err != nil {
 		detail := err.Error()
 		// only a 4xx answer proves that nothing was created
-		if !strings.HasPrefix(detail, "Status 4") {
+		if status := statusCode(err); status < 400 || status > 499 {
 			detail += "\n\n" + maybeCreated
 		}
 		resp.Diagnostics.AddError("Error creating domain", detail)
@@ -313,7 +315,15 @@ func optionalInt(value int32) types.Int64 {
 	return types.Int64Value(int64(value))
 }
 
-// DoRequest only reports the status code inside the error message
+// 0 if the API did not answer with an error status
+func statusCode(err error) int {
+	var apiError *client.APIError
+	if errors.As(err, &apiError) {
+		return apiError.StatusCode
+	}
+	return 0
+}
+
 func isNotFound(err error) bool {
-	return err != nil && strings.HasPrefix(err.Error(), "Status 404")
+	return statusCode(err) == http.StatusNotFound
 }

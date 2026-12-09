@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -39,15 +38,20 @@ func TestSchemas(t *testing.T) {
 }
 
 func TestIsMissing(t *testing.T) {
-	for message, want := range map[string]bool{
-		`Status 400: {"value":"Domain 1 does not exists under account 2"}`:   true,
-		`Status 400: {"value":"Record id 1 does not exists under domain a"}`: true,
-		`Status 404: not found`:                     true,
-		`Status 400: {"value":"Duplicated record"}`: false,
-		`Status 500: does not exists`:               false,
+	for _, test := range []struct {
+		status int
+		body   string
+		want   bool
+	}{
+		{400, `{"value":"Domain 1 does not exists under account 2"}`, true},
+		{400, `{"value":"Record id 1 does not exists under domain a"}`, true},
+		{404, "not found", true},
+		{400, `{"value":"Duplicated record"}`, false},
+		{500, "does not exists", false},
 	} {
-		if got := isMissing(errors.New(message)); got != want {
-			t.Errorf("%s: got %v", message, got)
+		err := &client.APIError{StatusCode: test.status, Body: test.body}
+		if got := isMissing(err); got != test.want {
+			t.Errorf("%v: got %v", err, got)
 		}
 	}
 

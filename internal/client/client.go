@@ -19,6 +19,16 @@ type Config struct {
 	Query      url.Values
 }
 
+// APIError is a response with a status other than 200 or 201
+type APIError struct {
+	StatusCode int
+	Body       string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("Status %d: %s", e.StatusCode, e.Body)
+}
+
 type IncapdnsCredentials struct {
 	APIID  string
 	APIKey string
@@ -138,8 +148,7 @@ func (client *IncapdnsClient) DoRequest(config Config) ([]byte, error) {
 
 	//checks status
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusCreated {
-		apiError := fmt.Errorf("Status %d: %s", response.StatusCode, string(body))
-		return []byte{}, apiError
+		return []byte{}, &APIError{StatusCode: response.StatusCode, Body: string(body)}
 	}
 
 	return body, nil
