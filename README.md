@@ -62,7 +62,7 @@ The example only reads data. If you change the Go code, run `go install .` again
 
 # Precautions
 
-For arguments, examples and import commands, refer to the [resource pages](docs/resources). Get the IDs for an import from the data sources. For a protected domain, get the ID from the Imperva console.
+For arguments, examples and import commands, refer to the [resource pages](docs/resources). Get the IDs for an import from the data sources.
 
 Managed domains:
 
@@ -78,14 +78,17 @@ Protected domains:
 
 - To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
 - If you change `name`, Terraform deletes the domain and creates a new one.
-- Set `original_nsrecords` if the domain has no public NS records. Use two or more.
-- Set `safe_sub_domains` or `protected_safe_sub_domain_list`, not the two.
-- If you remove an optional argument, the domain keeps the old value. The plan shows that value.
+- If the domain has no public NS records, set `original_nsrecords` with two or more records.
 - `ddos_threshold` must be greater than 0.
-- Each name in `safe_sub_domains` allows all record types.
-- If Imperva has a safe record with other types, `safe_sub_domains` shows it as `"name (types)"`. The plan shows the difference, and the next apply removes the record.
-- To set the types of a name, use `protected_safe_sub_domain_list`.
+- If you remove an optional argument, the domain keeps its current value.
 - To block no record types, write `block_record_types = []`.
+
+Safe records of a protected domain:
+
+- Use `safe_sub_domains` or `protected_safe_sub_domain_list`. Do not use both.
+- `safe_sub_domains = ["www"]` allows all record types for `www`.
+- `protected_safe_sub_domain_list` sets the record types for each name, for example `A,TXT`.
+- If someone adds or changes a safe record outside Terraform, the plan shows it. Example: `"api (A)"` in `safe_sub_domains`. The next apply removes it or allows all types again.
 
 Records:
 
