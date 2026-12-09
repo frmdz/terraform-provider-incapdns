@@ -30,6 +30,10 @@ type ProtectedDomainV3 struct {
 	Service
 }
 
+type Domains struct {
+	Service
+}
+
 // a generic function to make request, needed bc I need a generic for the unmarshall type
 func DoGeneric[T any](ctx context.Context, client *IncapdnsClient, config Config) (T, error) {
 
@@ -229,4 +233,22 @@ func (service *ProtectedDomainV3) GetDomains(ctx context.Context) ([]models.Prot
 	}
 
 	return resp.Data, nil
+}
+
+// https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Domains-validateDomainRecords
+func (service *Domains) ValidateRecords(ctx context.Context, domainID int64, recordType string) (models.RecordValidationResponse, error) {
+
+	// the API specification shows no wrapper, but the API sends one
+	resp, err := DoGeneric[models.RecordValidationResponseWrapper](ctx, service.Client, Config{
+		BasePath:   service.BasePath,
+		Path:       fmt.Sprintf("%d/validate", domainID),
+		HTTPMethod: http.MethodPost,
+		Query:      url.Values{"type": {recordType}},
+	})
+
+	if err != nil {
+		return models.RecordValidationResponse{}, err
+	}
+
+	return resp.Value, nil
 }

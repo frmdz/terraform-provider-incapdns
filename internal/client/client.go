@@ -48,6 +48,7 @@ type IncapdnsClient struct {
 	DomainsV3            *DomainsV3
 	PrimaryDomainV3      *PrimaryDomainV3
 	ProtectedDomainV3    *ProtectedDomainV3
+	Domains              *Domains
 }
 
 // the idea of having somethign like
@@ -106,6 +107,13 @@ func NewIncapdnsClient(credentials IncapdnsCredentials, baseURL url.URL) *Incapd
 		Service: Service{
 			Client:   client,
 			BasePath: "v3/domains/protected",
+		},
+	}
+
+	client.Domains = &Domains{
+		Service: Service{
+			Client:   client,
+			BasePath: "domain",
 		},
 	}
 
