@@ -9,7 +9,10 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 type Config struct {
@@ -23,11 +26,17 @@ type Config struct {
 // APIError is a response with a status other than 200 or 201
 type APIError struct {
 	StatusCode int
+	Method     string
+	URL        string
 	Body       string
 }
 
 func (e *APIError) Error() string {
-	return fmt.Sprintf("Status %d: %s", e.StatusCode, e.Body)
+	request := strings.TrimSpace(e.Method + " " + e.URL)
+	if request == "" {
+		return fmt.Sprintf("Status %d: %s", e.StatusCode, e.Body)
+	}
+	return fmt.Sprintf("%s: status %d: %s", request, e.StatusCode, e.Body)
 }
 
 type IncapdnsCredentials struct {
@@ -124,11 +133,18 @@ func (client *IncapdnsClient) DoRequest(ctx context.Context, config Config) ([]b
 
 	//turn the request body from bytes to json, no body if there is nothing to send
 	var reqBody io.Reader
+	var encodedBody []byte
 	if config.ReqBody != nil {
 		encoded, err := json.Marshal(config.ReqBody)
 		if err != nil {
-			return []byte{}, err
+			tflog.Error(ctx, "Cannot encode the request body", map[string]any{
+				"method": config.HTTPMethod,
+				"path":   config.BasePath + "/" + config.Path,
+				"error":  err.Error(),
+			})
+			return []byte{}, fmt.Errorf("cannot encode the request body: %w", err)
 		}
+		encodedBody = encoded
 		reqBody = bytes.NewReader(encoded)
 	}
 
@@ -139,10 +155,22 @@ func (client *IncapdnsClient) DoRequest(ctx context.Context, config Config) ([]b
 		url.RawQuery = config.Query.Encode()
 	}
 
+	//the log has the request only. The credentials stay in the headers
+	tflog.Debug(ctx, "API request", map[string]any{
+		"method": config.HTTPMethod,
+		"url":    url.String(),
+		"body":   string(encodedBody),
+	})
+
 	//creates the request object
 	req, err := http.NewRequestWithContext(ctx, config.HTTPMethod, url.String(), reqBody)
 	if err != nil {
-		return []byte{}, err
+		tflog.Error(ctx, "Cannot create the API request", map[string]any{
+			"method": config.HTTPMethod,
+			"url":    url.String(),
+			"error":  err.Error(),
+		})
+		return []byte{}, fmt.Errorf("cannot create the request: %w", err)
 	}
 
 	//adds headers to the request
@@ -151,21 +179,57 @@ func (client *IncapdnsClient) DoRequest(ctx context.Context, config Config) ([]b
 	}
 
 	//does the request built previously
+	start := time.Now()
 	response, err := client.httpClient.Do(req)
 	if err != nil {
-		return []byte{}, err
+		tflog.Error(ctx, "API request failed", map[string]any{
+			"method":   config.HTTPMethod,
+			"url":      url.String(),
+			"duration": time.Since(start).String(),
+			"error":    err.Error(),
+		})
+		return []byte{}, fmt.Errorf("%s %s: %w", config.HTTPMethod, url.String(), err)
 	}
 	defer response.Body.Close()
 
 	//reads body
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
-		return []byte{}, err
+		tflog.Error(ctx, "Cannot read the API response", map[string]any{
+			"method": config.HTTPMethod,
+			"url":    url.String(),
+			"status": response.StatusCode,
+			"error":  err.Error(),
+		})
+		return []byte{}, fmt.Errorf("cannot read the response: %w", err)
 	}
+
+	tflog.Debug(ctx, "API response", map[string]any{
+		"method":     config.HTTPMethod,
+		"url":        url.String(),
+		"status":     response.StatusCode,
+		"duration":   time.Since(start).String(),
+		"body_bytes": len(body),
+	})
+
+	//the API returns the whole zone on record writes, so the body is trace
+	tflog.Trace(ctx, "API response body", map[string]any{
+		"method": config.HTTPMethod,
+		"url":    url.String(),
+		"status": response.StatusCode,
+		"body":   string(body),
+	})
 
 	//checks status
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusCreated {
-		return []byte{}, &APIError{StatusCode: response.StatusCode, Body: string(body)}
+		apiError := &APIError{
+			StatusCode: response.StatusCode,
+			Method:     config.HTTPMethod,
+			URL:        url.String(),
+			Body:       string(body),
+		}
+		tflog.Error(ctx, apiError.Error())
+		return []byte{}, apiError
 	}
 
 	return body, nil
