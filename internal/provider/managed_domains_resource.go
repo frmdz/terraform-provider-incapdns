@@ -21,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // changed interface so it can import the resource and force to implemente configure
@@ -211,6 +212,10 @@ func (r *managedDomainsResource) Read(ctx context.Context, req resource.ReadRequ
 	domains, err := r.client.PrimaryDomainV3.GetDomain(ctx, data.Domainid.ValueInt64())
 	if isNotFound(err) {
 		// removed outside terraform, the next plan will create it again
+		tflog.Debug(ctx, "Domain not found, removing from state", map[string]any{
+			"domain_id": fmt.Sprint(data.Domainid.ValueInt64()),
+			"error":     err.Error(),
+		})
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -250,6 +255,11 @@ func (r *managedDomainsResource) Delete(ctx context.Context, req resource.Delete
 	}
 
 	_, err := r.client.PrimaryDomainV3.DeleteDomain(ctx, data.Domainid.ValueInt64())
+	if isNotFound(err) {
+		tflog.Debug(ctx, "Domain already absent, ignoring the delete", map[string]any{
+			"domain_id": fmt.Sprint(data.Domainid.ValueInt64()),
+		})
+	}
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting domain", err.Error())
 	}

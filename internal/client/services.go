@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/url"
 	"terraform-provider-incapdns/internal/models"
+
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // embebed structs because there is no abstract classes
@@ -46,7 +48,11 @@ func DoGeneric[T any](ctx context.Context, client *IncapdnsClient, config Config
 	}
 
 	if err := json.Unmarshal(responseBody, &result); err != nil {
-		return result, err
+		tflog.Error(ctx, "Cannot decode the API response", map[string]any{
+			"error": err.Error(),
+			"body":  string(responseBody),
+		})
+		return result, fmt.Errorf("cannot decode the API response: %w", err)
 	}
 
 	return result, nil

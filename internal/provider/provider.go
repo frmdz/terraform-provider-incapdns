@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // whoever wrote the code generator likes java and misses the way Java does interfaces
@@ -89,6 +90,10 @@ func (p *incapdnsProvider) Configure(ctx context.Context, req provider.Configure
 			"Use a full URL, for example "+defaultBaseURL)
 		return
 	}
+
+	tflog.Debug(ctx, "Configuring the provider", map[string]any{
+		"base_url": baseUrl.String(),
+	})
 
 	client := client.NewIncapdnsClient(credentials, *baseUrl)
 

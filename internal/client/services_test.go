@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"terraform-provider-incapdns/internal/models"
 	"testing"
 )
@@ -78,6 +79,24 @@ func TestStatusError(t *testing.T) {
 	var apiError *APIError
 	if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusBadRequest {
 		t.Fatalf("got %v", err)
+	}
+	if apiError.Method != http.MethodGet || !strings.HasSuffix(apiError.URL, "/dns/domain/1/records") {
+		t.Errorf("got %v", apiError)
+	}
+}
+
+// the message must show the request and the body of the error
+func TestAPIErrorMessage(t *testing.T) {
+	err := &APIError{
+		StatusCode: http.StatusBadRequest,
+		Method:     http.MethodGet,
+		URL:        "https://api.imperva.com/dns/domain/1/records",
+		Body:       `{"value":"Domain 1 does not exists"}`,
+	}
+
+	want := `GET https://api.imperva.com/dns/domain/1/records: status 400: {"value":"Domain 1 does not exists"}`
+	if got := err.Error(); got != want {
+		t.Errorf("got %q", got)
 	}
 }
 

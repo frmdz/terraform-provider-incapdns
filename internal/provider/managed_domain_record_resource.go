@@ -12,6 +12,7 @@ import (
 	"terraform-provider-incapdns/internal/client"
 	"terraform-provider-incapdns/internal/generated/resource_managed_domain_records"
 	"terraform-provider-incapdns/internal/models"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -21,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 var (
@@ -31,6 +33,24 @@ var (
 
 // the API answers 500 to concurrent writes, and terraform runs them in parallel
 var recordWrites sync.Mutex
+
+// lockRecordWrites logs how long a parallel write waits. The returned function unlocks
+func lockRecordWrites(ctx context.Context, domainID int64, name string) func() {
+	start := time.Now()
+	// a number field becomes a float64 in the log, and a large ID loses digits
+	domain := fmt.Sprint(domainID)
+	tflog.Debug(ctx, "Waiting for the record write lock", map[string]any{
+		"domain_id": domain,
+		"name":      name,
+	})
+	recordWrites.Lock()
+	tflog.Debug(ctx, "Record write lock acquired", map[string]any{
+		"domain_id": domain,
+		"name":      name,
+		"waited":    time.Since(start).String(),
+	})
+	return recordWrites.Unlock
+}
 
 // data holds the parts of one value. Other types are left to the API
 var dataItems = map[string]int{"A": 1, "AAAA": 1, "CNAME": 1, "TXT": 1, "NS": 1, "PTR": 1, "MX": 2, "SRV": 4}
@@ -184,8 +204,8 @@ func (r *managedDomainRecordResource) Create(ctx context.Context, req resource.C
 
 	const recordMaybeCreated = "The record may exist in Imperva. Look for it in the console, then import it."
 
-	recordWrites.Lock()
-	defer recordWrites.Unlock()
+	unlock := lockRecordWrites(ctx, data.DomainID.ValueInt64(), data.Name.ValueString())
+	defer unlock()
 
 	// the IDs before the write tell the new record apart from an identical old one
 	before, err := r.client.PrimaryDomainRecords.GetRecords(ctx, data.DomainID.ValueInt64())
@@ -235,6 +255,11 @@ func (r *managedDomainRecordResource) Read(ctx context.Context, req resource.Rea
 	zone, err := r.client.PrimaryDomainRecords.GetRecords(ctx, data.DomainID.ValueInt64())
 	if isMissing(err) {
 		// the domain is gone, and its records with it
+		tflog.Debug(ctx, "Domain not found, removing the record from state", map[string]any{
+			"domain_id": fmt.Sprint(data.DomainID.ValueInt64()),
+			"record_id": fmt.Sprint(data.ID.ValueInt64()),
+			"error":     err.Error(),
+		})
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -245,6 +270,10 @@ func (r *managedDomainRecordResource) Read(ctx context.Context, req resource.Rea
 
 	record, found := findRecord(zone, hasID(data.ID.ValueInt64()))
 	if !found {
+		tflog.Debug(ctx, "Record not found in the zone, removing from state", map[string]any{
+			"domain_id": fmt.Sprint(data.DomainID.ValueInt64()),
+			"record_id": fmt.Sprint(data.ID.ValueInt64()),
+		})
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -263,8 +292,8 @@ func (r *managedDomainRecordResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
-	recordWrites.Lock()
-	defer recordWrites.Unlock()
+	unlock := lockRecordWrites(ctx, data.DomainID.ValueInt64(), data.Name.ValueString())
+	defer unlock()
 
 	// PUT replaces the records in the list and leaves the others alone
 	zone, err := r.client.PrimaryDomainRecords.EditRecords(ctx, data.DomainID.ValueInt64(), []models.ManagedDomainRecordRequest{record})
@@ -291,10 +320,16 @@ func (r *managedDomainRecordResource) Delete(ctx context.Context, req resource.D
 		return
 	}
 
-	recordWrites.Lock()
-	defer recordWrites.Unlock()
+	unlock := lockRecordWrites(ctx, data.DomainID.ValueInt64(), data.Name.ValueString())
+	defer unlock()
 
 	_, err := r.client.PrimaryDomainRecords.DeleteRecords(ctx, data.DomainID.ValueInt64(), []int64{data.ID.ValueInt64()})
+	if isMissing(err) {
+		tflog.Debug(ctx, "Record already absent, ignoring the delete", map[string]any{
+			"domain_id": fmt.Sprint(data.DomainID.ValueInt64()),
+			"record_id": fmt.Sprint(data.ID.ValueInt64()),
+		})
+	}
 	if err != nil && !isMissing(err) {
 		resp.Diagnostics.AddError("Error deleting record", err.Error())
 	}
