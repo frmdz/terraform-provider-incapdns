@@ -20,7 +20,7 @@ import (
 func TestSchemas(t *testing.T) {
 	ctx := context.Background()
 
-	for _, newResource := range New()().Resources(ctx) {
+	for _, newResource := range New("test")().Resources(ctx) {
 		var resp resource.SchemaResponse
 		newResource().Schema(ctx, resource.SchemaRequest{}, &resp)
 		if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {
@@ -28,7 +28,7 @@ func TestSchemas(t *testing.T) {
 		}
 	}
 
-	for _, newDataSource := range New()().DataSources(ctx) {
+	for _, newDataSource := range New("test")().DataSources(ctx) {
 		var resp datasource.SchemaResponse
 		newDataSource().Schema(ctx, datasource.SchemaRequest{}, &resp)
 		if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {

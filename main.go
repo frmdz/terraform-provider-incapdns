@@ -9,12 +9,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 )
 
+// GoReleaser sets the version of a release
+var version = "dev"
+
 func main() {
 	opts := providerserver.ServeOpts{
-		Address: "hashicorp.com/frmdz/incapdns",
+		Address: "registry.terraform.io/frmdz/incapdns",
 	}
 
-	err := providerserver.Serve(context.Background(), provider.New(), opts)
+	err := providerserver.Serve(context.Background(), provider.New(version), opts)
 	if err != nil {
 		log.Fatal(err.Error())
 	}

@@ -15,7 +15,7 @@ Unofficial provider for Imperva DNS. Manage your configuration for the Imperva D
 terraform {
   required_providers {
     incapdns = {
-      source = "hashicorp.com/frmdz/incapdns"
+      source = "frmdz/incapdns"
     }
   }
 }

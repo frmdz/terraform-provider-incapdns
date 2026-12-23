@@ -10,7 +10,21 @@ The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. I
 
 The [docs](docs) folder describes the provider, its resources and its data sources.
 
-# Installation (macOS)
+# Installation
+
+Add the provider to your Terraform configuration. Then run `terraform init`.
+
+~~~hcl
+terraform {
+  required_providers {
+    incapdns = {
+      source = "frmdz/incapdns"
+    }
+  }
+}
+~~~
+
+# Development installation (macOS)
 
 1. Install the tools and the provider:
 
@@ -31,7 +45,7 @@ Use the Go version in `go.mod` or a newer version. Go puts the binary in `$(go e
 ~~~hcl
 provider_installation {
   dev_overrides {
-    "hashicorp.com/frmdz/incapdns" = "/Users/YOUR_USER/go/bin"
+    "frmdz/incapdns" = "/Users/YOUR_USER/go/bin"
   }
   direct {}
 }
@@ -118,6 +132,24 @@ go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest genera
 ~~~
 
 After the command, examine `git status`. Make sure that `docs/converting-models.md` stays.
+
+# Release
+
+A tag that starts with `v` starts the release workflow. The workflow builds and signs the provider, then makes a public GitHub release. The Terraform Registry reads each new release.
+
+**Caution:** Do not change or replace a released version. Make a new version.
+
+The repository needs these GitHub Actions secrets:
+
+- `GPG_PRIVATE_KEY`: the private key with ASCII armor. Use an RSA key, because the registry rejects ECC keys.
+- `PASSPHRASE`: the passphrase of the key.
+
+To make a release, push a tag from `main`:
+
+~~~bash
+git tag v0.1.0
+git push origin v0.1.0
+~~~
 
 # Code generation
 

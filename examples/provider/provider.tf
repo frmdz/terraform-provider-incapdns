@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     incapdns = {
-      source = "hashicorp.com/frmdz/incapdns"
+      source = "frmdz/incapdns"
     }
   }
 }
