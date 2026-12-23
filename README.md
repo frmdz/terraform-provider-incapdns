@@ -10,7 +10,21 @@ The license is [0BSD](LICENSE). It gives no warranty and accepts no liability. I
 
 The [docs](docs) folder describes the provider, its resources and its data sources.
 
-# Installation (macOS)
+# Installation
+
+Add the provider to your Terraform configuration. Then run `terraform init`.
+
+~~~hcl
+terraform {
+  required_providers {
+    incapdns = {
+      source = "frmdz/incapdns"
+    }
+  }
+}
+~~~
+
+# Development installation (macOS)
 
 1. Install the tools and the provider:
 
@@ -31,7 +45,7 @@ Use the Go version in `go.mod` or a newer version. Go puts the binary in `$(go e
 ~~~hcl
 provider_installation {
   dev_overrides {
-    "hashicorp.com/frmdz/incapdns" = "/Users/YOUR_USER/go/bin"
+    "frmdz/incapdns" = "/Users/YOUR_USER/go/bin"
   }
   direct {}
 }
@@ -78,7 +92,7 @@ Protected domains:
 
 - To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
 - If you change `name`, Terraform deletes the domain and creates a new one.
-- If the domain has no public NS records, set `original_nsrecords` with two or more records.
+- If the domain has no public NS records, set `original_nsrecords` with two or more records. Write a dot at the end of each record, for example `ns1.example.net.`.
 - `ddos_threshold` must be greater than 0.
 - If you remove an optional argument, the domain keeps its current value.
 - To block no record types, write `block_record_types = []`.
@@ -117,7 +131,25 @@ To delete the example records, run `terraform destroy` with the same options.
 go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest generate --provider-name incapdns
 ~~~
 
-After the command, examine `git status`. Make sure that `docs/converting-models.md` stays.
+After the command, examine `git status`.
+
+# Release
+
+A tag that starts with `v` starts the release workflow. The workflow builds and signs the provider, then makes a public GitHub release. The Terraform Registry reads each new release.
+
+**Caution:** Do not change or replace a released version. Make a new version.
+
+The repository needs these GitHub Actions secrets:
+
+- `GPG_PRIVATE_KEY`: the private key with ASCII armor. Use an RSA key, because the registry rejects ECC keys.
+- `PASSPHRASE`: the passphrase of the key.
+
+To make a release, push a tag from `main`:
+
+~~~bash
+git tag v0.1.0
+git push origin v0.1.0
+~~~
 
 # Code generation
 
@@ -159,4 +191,4 @@ All mistakes in this project are my responsibility, which includes mistakes in A
 
 - [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework)
 - [Code generation example](https://developer.hashicorp.com/terraform/plugin/code-generation/workflow-example)
-- [Model conversion in this project](docs/converting-models.md)
+- [Model conversion in this project](internal/converting-models.md)

@@ -1,0 +1,43 @@
+# The Terraform Registry requires these file names. Do not change them.
+version: 2
+project_name: terraform-provider-incapdns
+
+builds:
+  - binary: '{{ .ProjectName }}_v{{ .Version }}'
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    # the same commit gives the same binary
+    mod_timestamp: '{{ .CommitTimestamp }}'
+    goos: [darwin, freebsd, linux, windows]
+    goarch: [amd64, '386', arm, arm64]
+    ignore:
+      - goos: darwin
+        goarch: '386'
+      - goos: windows
+        goarch: arm
+
+archives:
+  - formats: [zip]
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+
+checksum:
+  name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
+  algorithm: sha256
+  extra_files: &manifest
+    - glob: terraform-registry-manifest.json
+      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+
+# the registry accepts only a binary signature, thus no --armor
+signs:
+  - artifacts: checksum
+    args: [--batch, --local-user, '{{ .Env.GPG_FINGERPRINT }}', --output, '${signature}', --detach-sign, '${artifact}']
+
+release:
+  extra_files: *manifest
+
+changelog:
+  disable: true

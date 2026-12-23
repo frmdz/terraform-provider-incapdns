@@ -13,7 +13,7 @@ func TestConfigure(t *testing.T) {
 	ctx := context.Background()
 
 	var schema provider.SchemaResponse
-	New()().Schema(ctx, provider.SchemaRequest{}, &schema)
+	New("test")().Schema(ctx, provider.SchemaRequest{}, &schema)
 	objectType := schema.Schema.Type().TerraformType(ctx)
 
 	null := tftypes.NewValue(tftypes.String, nil)
@@ -37,7 +37,7 @@ func TestConfigure(t *testing.T) {
 		})}
 
 		var resp provider.ConfigureResponse
-		New()().Configure(ctx, provider.ConfigureRequest{Config: config}, &resp)
+		New("test")().Configure(ctx, provider.ConfigureRequest{Config: config}, &resp)
 
 		if resp.Diagnostics.HasError() == test.valid {
 			t.Errorf("%s: %v", test.name, resp.Diagnostics)

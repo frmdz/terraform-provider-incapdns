@@ -5,3 +5,6 @@
 *.tfstate
 *.tfstate.*
 examples/state.json
+
+# GoReleaser output
+dist/

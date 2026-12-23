@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Protected domain. API operations: Add new protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-addProtectedDomain, Retrieve protected domain details https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-getProtectedDomain, Fully update protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-fullEditProtectedDomain, Delete protected domain https://docs-cybersec.thalesgroup.com/bundle/api-docs/page/dns-api-definition.htm?operationId=operations-Protected_Domain_V3-deleteProtectedDomain.
   Rules:
-  Write all names in lowercase and all record types in uppercase.Set safe_sub_domains or protected_safe_sub_domain_list, not the two.Each name in safe_sub_domains allows all record types. Imperva can have a record with other types. Then safe_sub_domains shows it as "name (types)", and the next apply removes it.Write each record name one time. Put two types in one item, for example "A,AAAA".Write the types of an item in alphabetical order. Then an import shows no change.original_nsrecords needs two or more items. Imperva needs it if the domain has no public NS records.If you remove an optional argument, the domain keeps the old value. The plan shows that value.ddos_threshold must be greater than 0.
+  Write all names in lowercase and all record types in uppercase.Set safe_sub_domains or protected_safe_sub_domain_list, not the two.Each name in safe_sub_domains allows all record types. Imperva can have a record with other types. Then safe_sub_domains shows it as "name (types)", and the next apply removes it.Write each record name one time. Put two types in one item, for example "A,AAAA".Write the types of an item in alphabetical order. Then an import shows no change.original_nsrecords needs two or more items. Imperva needs it if the domain has no public NS records.Write a dot at the end of each item in original_nsrecords, for example ns1.example.net..If you remove an optional argument, the domain keeps the old value. The plan shows that value.ddos_threshold must be greater than 0.
 ---
 
 # incapdns_protected_domain (Resource)
@@ -20,6 +20,7 @@ Rules:
 - Write each record name one time. Put two types in one item, for example `"A,AAAA"`.
 - Write the types of an item in alphabetical order. Then an import shows no change.
 - `original_nsrecords` needs two or more items. Imperva needs it if the domain has no public NS records.
+- Write a dot at the end of each item in `original_nsrecords`, for example `ns1.example.net.`.
 - If you remove an optional argument, the domain keeps the old value. The plan shows that value.
 - `ddos_threshold` must be greater than 0.
 
@@ -31,7 +32,7 @@ resource "incapdns_protected_domain" "example" {
   ddos_threshold = 500
 
   # optional
-  original_nsrecords         = ["ns1.example.net", "ns2.example.net"]
+  original_nsrecords         = ["ns1.example.net.", "ns2.example.net."]
   outgoing_request_rate_low  = 0
   outgoing_request_rate_high = 750
 

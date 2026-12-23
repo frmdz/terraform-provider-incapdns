@@ -18,13 +18,14 @@ import (
 var _ provider.Provider = (*incapdnsProvider)(nil)
 
 type incapdnsProvider struct {
+	version string
 }
 
 const defaultBaseURL = "https://api.imperva.com/dns/"
 
-func New() func() provider.Provider {
+func New(version string) func() provider.Provider {
 	return func() provider.Provider {
-		return &incapdnsProvider{}
+		return &incapdnsProvider{version: version}
 	}
 }
 
@@ -104,6 +105,7 @@ func (p *incapdnsProvider) Configure(ctx context.Context, req provider.Configure
 
 func (p *incapdnsProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
 	resp.TypeName = "incapdns"
+	resp.Version = p.version
 }
 
 func (p *incapdnsProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
