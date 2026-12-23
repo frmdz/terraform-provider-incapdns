@@ -131,7 +131,7 @@ To delete the example records, run `terraform destroy` with the same options.
 go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest generate --provider-name incapdns
 ~~~
 
-After the command, examine `git status`. Make sure that `docs/converting-models.md` stays.
+After the command, examine `git status`.
 
 # Release
 
@@ -191,4 +191,4 @@ All mistakes in this project are my responsibility, which includes mistakes in A
 
 - [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework)
 - [Code generation example](https://developer.hashicorp.com/terraform/plugin/code-generation/workflow-example)
-- [Model conversion in this project](docs/converting-models.md)
+- [Model conversion in this project](internal/converting-models.md)

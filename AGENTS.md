@@ -37,7 +37,7 @@ This is an unofficial Terraform provider for Imperva DNS. It uses Go and the Ter
 | `.goreleaser.yml`, `.github/workflows/release.yml`, `terraform-registry-manifest.json` | release to the Terraform Registry | yes |
 | `examples/` | Terraform config for manual testing | yes |
 | `tests/records/` | Record test config. It creates real records | yes |
-| `docs/converting-models.md` | how models become Terraform state | yes |
+| `internal/converting-models.md` | how models become Terraform state | yes |
 | `docs/index.md`, `docs/resources/`, `docs/data-sources/` | `tfplugindocs` output (command in README) | no |
 | `examples/provider/`, `examples/resources/`, `examples/data-sources/` | examples for the reference pages | yes |
 
