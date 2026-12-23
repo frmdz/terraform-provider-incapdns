@@ -3,7 +3,7 @@ resource "incapdns_protected_domain" "example" {
   ddos_threshold = 500
 
   # optional
-  original_nsrecords         = ["ns1.example.net", "ns2.example.net"]
+  original_nsrecords         = ["ns1.example.net.", "ns2.example.net."]
   outgoing_request_rate_low  = 0
   outgoing_request_rate_high = 750
 

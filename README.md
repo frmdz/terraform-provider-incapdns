@@ -92,7 +92,7 @@ Protected domains:
 
 - To prevent deletion of an important domain, add `lifecycle { prevent_destroy = true }`.
 - If you change `name`, Terraform deletes the domain and creates a new one.
-- If the domain has no public NS records, set `original_nsrecords` with two or more records.
+- If the domain has no public NS records, set `original_nsrecords` with two or more records. Write a dot at the end of each record, for example `ns1.example.net.`.
 - `ddos_threshold` must be greater than 0.
 - If you remove an optional argument, the domain keeps its current value.
 - To block no record types, write `block_record_types = []`.

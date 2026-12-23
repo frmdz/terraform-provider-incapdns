@@ -77,6 +77,7 @@ func (r *protectedDomainResource) Schema(ctx context.Context, req resource.Schem
 		"- Write each record name one time. Put two types in one item, for example `\"A,AAAA\"`.\n" +
 		"- Write the types of an item in alphabetical order. Then an import shows no change.\n" +
 		"- `original_nsrecords` needs two or more items. Imperva needs it if the domain has no public NS records.\n" +
+		"- Write a dot at the end of each item in `original_nsrecords`, for example `ns1.example.net.`.\n" +
 		"- If you remove an optional argument, the domain keeps the old value. The plan shows that value.\n" +
 		"- `ddos_threshold` must be greater than 0."
 
